@@ -21,7 +21,7 @@
     <main class="container">
         <!-- Dashboard Section -->
         <section id="dashboard" class="card">
-            <h2>Aktuelle Werte</h2>
+            <h2>📊 Aktuelle Werte</h2>
             <div class="stats-grid">
                 <div class="stat-item">
                     <span class="label">Temperatur</span>
@@ -41,7 +41,7 @@
 
         <!-- Form Section -->
         <section id="entry-form" class="card">
-            <h2>Neue Messung</h2>
+            <h2>📝 Neue Messung</h2>
             <form id="aqForm">
                 <div class="form-group">
                     <label for="date">Datum</label>
@@ -65,16 +65,24 @@
                     <label for="notes">Notizen</label>
                     <textarea id="notes" rows="3" placeholder="Besonderheiten, Wasserwechsel, etc."></textarea>
                 </div>
-                <button type="submit" class="btn-primary">Speichern</button>
+                <button type="submit" class="btn-primary">Speichern 💾</button>
             </form>
         </section>
 
         <!-- Log Section -->
         <section id="log-section" class="card">
-            <h2>Verlauf</h2>
+            <h2>📜 Verlauf</h2>
             <div id="logList" class="log-list">
                 <!-- Einträge werden hier dynamisch eingefügt -->
                 <p class="empty-msg">Noch keine Einträge vorhanden.</p>
+            </div>
+        </section>
+
+        <!-- Legal Section -->
+        <section id="legal" class="card legal-section">
+            <div class="legal-links">
+                <a href="impressum.html">Impressum</a>
+                <a href="datenschutz.html">Datenschutzerklärung</a>
             </div>
         </section>
     </main>
