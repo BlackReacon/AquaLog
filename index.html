@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaLog - Aquarium Messwerte</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>AquaLog</h1>
+            <div class="actions">
+                <button id="exportBtn" title="Daten exportieren">💾 Export</button>
+                <button id="importBtn" title="Daten importieren">📂 Import</button>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="card">
+            <h2>Aktuelle Werte</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="label">Temperatur</span>
+                    <span id="dashTemp" class="value">--</span><span class="unit">°C</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">pH-Wert</span>
+                    <span id="dashPH" class="value">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="label">KH</span>
+                    <span id="dashKH" class="value">--</span><span class="unit">°dH</span>
+                </div>
+            </div>
+            <p id="lastUpdate" class="small">Noch keine Daten vorhanden</p>
+        </section>
+
+        <!-- Form Section -->
+        <section id="entry-form" class="card">
+            <h2>Neue Messung</h2>
+            <form id="aqForm">
+                <div class="form-group">
+                    <label for="date">Datum</label>
+                    <input type="date" id="date" required>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="temp">Temperatur (°C)</label>
+                        <input type="number" id="temp" step="0.1" placeholder="z.B. 25.5">
+                    </div>
+                    <div class="form-group">
+                        <label for="ph">pH-Wert</label>
+                        <input type="number" id="ph" step="0.1" placeholder="z.B. 7.0">
+                    </div>
+                    <div class="form-group">
+                        <label for="kh">KH (°dH)</label>
+                        <input type="number" id="kh" step="1" placeholder="z.B. 6">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="notes">Notizen</label>
+                    <textarea id="notes" rows="3" placeholder="Besonderheiten, Wasserwechsel, etc."></textarea>
+                </div>
+                <button type="submit" class="btn-primary">Speichern</button>
+            </form>
+        </section>
+
+        <!-- Log Section -->
+        <section id="log-section" class="card">
+            <h2>Verlauf</h2>
+            <div id="logList" class="log-list">
+                <!-- Einträge werden hier dynamisch eingefügt -->
+                <p class="empty-msg">Noch keine Einträge vorhanden.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 AquaLog - Minimalistisches Aquarium Logging</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
