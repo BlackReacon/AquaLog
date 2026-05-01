@@ -2,95 +2,163 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AquaLog - Aquarium Messwerte</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5">
+    <title>AquaLog – Dein intelligentes Aquarium-Tagebuch</title>
+
+    <!-- SEO -->
+    <meta name="description" content="AquaLog – Minimalistisches und datenschutzfreundliches Tool zur Überwachung deiner Aquarium-Wasserwerte. Alle Daten bleiben lokal auf deinem Gerät.">
+    <meta name="theme-color" content="#020617">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="AquaLog – Aquarium Messwerte">
+    <meta property="og:description" content="Verfolge deine Wasserwerte einfach und sicher.">
+    <meta property="og:type" content="website">
+
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐠</text></svg>">
 </head>
 <body>
+    <!-- Animated Background -->
+    <div class="bg-blobs" aria-hidden="true">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
     <header>
         <div class="container">
-            <h1>AquaLog</h1>
-            <div class="actions">
-                <button id="themeToggle" title="Design umschalten">🌓</button>
-                <button id="exportBtn" title="Daten exportieren">💾 Export</button>
-                <button id="importBtn" title="Daten importieren">📂 Import</button>
-                <input type="file" id="importFile" accept=".json" style="display: none;">
+            <div class="logo">
+                <span class="logo-icon">🐠</span>
+                <span class="logo-text">AquaLog</span>
             </div>
+            <nav class="actions" aria-label="Aktionen">
+                <button id="themeToggle" class="btn-icon" title="Design umschalten" aria-label="Theme wechseln">🌓</button>
+                <button id="exportBtn" class="btn-action" title="Daten exportieren" aria-label="Daten exportieren">💾 <span>Export</span></button>
+                <button id="importBtn" class="btn-action" title="Daten importieren" aria-label="Daten importieren">📂 <span>Import</span></button>
+                <input type="file" id="importFile" accept=".json" hidden>
+            </nav>
         </div>
     </header>
 
     <main class="container">
-        <!-- Dashboard Section -->
-        <section id="dashboard" class="card">
-            <h2>📊 Aktuelle Werte</h2>
-            <div class="stats-grid">
-                <div class="stat-item">
+        <!-- Dashboard -->
+        <section id="dashboard" class="card" aria-labelledby="dash-title">
+            <h2 class="section-title" id="dash-title">
+                <span class="icon">📊</span> Aktuelle Werte
+            </h2>
+            <div class="stats-grid" aria-live="polite">
+                <div id="statTemp" class="stat-item">
                     <span class="label">Temperatur</span>
                     <span id="dashTemp" class="value">--</span><span class="unit">°C</span>
+                    <div id="trendTemp" class="trend"></div>
                 </div>
-                <div class="stat-item">
+                <div id="statPH" class="stat-item">
                     <span class="label">pH-Wert</span>
                     <span id="dashPH" class="value">--</span>
+                    <div id="trendPH" class="trend"></div>
                 </div>
-                <div class="stat-item">
+                <div id="statKH" class="stat-item">
                     <span class="label">KH</span>
                     <span id="dashKH" class="value">--</span><span class="unit">°dH</span>
+                    <div id="trendKH" class="trend"></div>
                 </div>
             </div>
-            <p id="lastUpdate" class="small">Noch keine Daten vorhanden</p>
+            <p id="lastUpdate" class="last-update">Noch keine Daten vorhanden</p>
         </section>
 
-        <!-- Form Section -->
-        <section id="entry-form" class="card">
-            <h2>📝 Neue Messung</h2>
-            <form id="aqForm">
+        <!-- Formular -->
+        <section id="entry-form" class="card" aria-labelledby="form-title">
+            <h2 class="section-title" id="form-title">
+                <span class="icon">📝</span> Neue Messung
+            </h2>
+            <form id="aqForm" novalidate>
                 <div class="form-group">
                     <label for="date">Datum</label>
                     <input type="date" id="date" required>
                 </div>
+
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="temp">Temperatur (°C)</label>
-                        <input type="number" id="temp" step="0.1" placeholder="z.B. 25.5">
+                        <label for="temp">Temp (°C)</label>
+                        <input type="number" id="temp" step="0.1" min="0" max="50" placeholder="25.0">
                     </div>
                     <div class="form-group">
                         <label for="ph">pH-Wert</label>
-                        <input type="number" id="ph" step="0.1" placeholder="z.B. 7.0">
+                        <input type="number" id="ph" step="0.1" min="0" max="14" placeholder="7.0">
                     </div>
                     <div class="form-group">
                         <label for="kh">KH (°dH)</label>
-                        <input type="number" id="kh" step="1" placeholder="z.B. 6">
+                        <input type="number" id="kh" step="0.5" min="0" max="40" placeholder="6">
                     </div>
                 </div>
-                <div class="form-group">
-                    <label for="notes">Notizen</label>
-                    <textarea id="notes" rows="3" placeholder="Besonderheiten, Wasserwechsel, etc."></textarea>
+
+                <!-- Optionale Parameter -->
+                <button type="button" class="collapsible-trigger" id="toggleOptional">
+                    ➕ Mehr Parameter (GH, NO₂, NO₃…)
+                </button>
+
+                <div class="collapsible-content" id="optionalFields">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="gh">GH (°dH)</label>
+                            <input type="number" id="gh" step="0.5" placeholder="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="no2">NO₂ (mg/l)</label>
+                            <input type="number" id="no2" step="0.01" placeholder="0.0">
+                        </div>
+                        <div class="form-group">
+                            <label for="no3">NO₃ (mg/l)</label>
+                            <input type="number" id="no3" step="1" placeholder="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="nh4">NH₄ (mg/l)</label>
+                            <input type="number" id="nh4" step="0.01" placeholder="0.0">
+                        </div>
+                        <div class="form-group">
+                            <label for="co2">CO₂ (mg/l)</label>
+                            <input type="number" id="co2" step="1" placeholder="20">
+                        </div>
+                    </div>
                 </div>
-                <button type="submit" class="btn-primary">Speichern 💾</button>
+
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label for="notes">Notizen</label>
+                    <textarea id="notes" rows="3" placeholder="Wasserwechsel, Düngung, Beobachtungen…"></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary">💾 Messung speichern</button>
             </form>
         </section>
 
-        <!-- Log Section -->
-        <section id="log-section" class="card">
-            <h2>📜 Verlauf</h2>
+        <!-- Verlauf -->
+        <section id="log-section" class="card" aria-labelledby="log-title">
+            <h2 class="section-title" id="log-title">
+                <span class="icon">📜</span> Verlauf
+                <span id="logCount" class="badge">0</span>
+            </h2>
             <div id="logList" class="log-list">
-                <!-- Einträge werden hier dynamisch eingefügt -->
-                <p class="empty-msg">Noch keine Einträge vorhanden.</p>
-            </div>
-        </section>
-
-        <!-- Legal Section -->
-        <section id="legal" class="card legal-section">
-            <div class="legal-links">
-                <a href="impressum.html">Impressum</a>
-                <a href="datenschutz.html">Datenschutzerklärung</a>
+                <div class="empty-state">
+                    <span class="empty-icon">🐟</span>
+                    <p>Noch keine Einträge vorhanden.<br>Starte deine erste Messung!</p>
+                </div>
             </div>
         </section>
     </main>
 
+    <!-- Toast Container -->
+    <div id="toast-container" aria-live="assertive"></div>
+
     <footer>
         <div class="container">
-            <p>&copy; 2026 AquaLog - Minimalistisches Aquarium Logging</p>
+            <nav class="legal-links">
+                <a href="impressum.html">Impressum</a>
+                <a href="datenschutz.html">Datenschutz</a>
+            </nav>
+            <p class="copyright">&copy; 2026 AquaLog</p>
+            <p class="privacy-note">Alle Daten werden lokal im Browser gespeichert.</p>
         </div>
     </footer>
 

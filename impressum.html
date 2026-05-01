@@ -3,40 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Impressum - AquaLog</title>
+    <title>Impressum – AquaLog</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐠</text></svg>">
 </head>
-<body class="legal-page">
+<body>
+    <div class="bg-blobs" aria-hidden="true">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
     <header>
         <div class="container">
-            <h1><a href="index.html" style="color: inherit; text-decoration: none;">AquaLog</a></h1>
+            <a href="index.html" class="logo">
+                <span class="logo-icon">🐠</span>
+                <span class="logo-text">AquaLog</span>
+            </a>
             <div class="actions">
-                <button id="themeToggle" title="Design umschalten">🌓</button>
-                <a href="index.html" class="btn-back">Zurück</a>
+                <button id="themeToggle" class="btn-icon" title="Design umschalten">🌓</button>
+                <a href="index.html" class="btn-action">← Zurück</a>
             </div>
         </div>
     </header>
 
-    <main class="container">
+    <main class="container" style="padding: 1.5rem 0 3rem;">
         <section class="card">
-            <h2>Impressum</h2>
-            <p><strong>Angaben gemäß § 5 TMG:</strong></p>
-            <p>Daria Schmidt<br>
-            Am Lax 31<br>
-            36251 Bad Hersfeld</p>
-            
-            <p><strong>Kontakt:</strong><br>
-            E-Mail: kontakt@dariaschmidt.de</p>
-            
-            <p><strong>Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV:</strong><br>
-            Daria Schmidt<br>
-            Am Lax 31, 36251 Bad Hersfeld</p>
+            <h2 class="section-title"><span class="icon">📋</span> Impressum</h2>
+            <div class="legal-content">
+                <div>
+                    <p><strong>Angaben gemäß § 5 TMG:</strong></p>
+                    <p>Daria Schmidt<br>Am Lax 31<br>36251 Bad Hersfeld</p>
+                </div>
+                <div>
+                    <p><strong>Kontakt:</strong></p>
+                    <p>E-Mail: kontakt@dariaschmidt.de</p>
+                </div>
+                <div>
+                    <p><strong>Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV:</strong></p>
+                    <p>Daria Schmidt<br>Am Lax 31, 36251 Bad Hersfeld</p>
+                </div>
+            </div>
         </section>
     </main>
 
     <footer>
         <div class="container">
-            <p>&copy; 2026 AquaLog - Minimalistisches Aquarium Logging</p>
+            <p class="copyright">&copy; 2026 AquaLog</p>
         </div>
     </footer>
     <script src="script.js"></script>

@@ -3,43 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Datenschutzerklärung - AquaLog</title>
+    <title>Datenschutzerklärung – AquaLog</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐠</text></svg>">
 </head>
-<body class="legal-page">
+<body>
+    <div class="bg-blobs" aria-hidden="true">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
     <header>
         <div class="container">
-            <h1><a href="index.html" style="color: inherit; text-decoration: none;">AquaLog</a></h1>
+            <a href="index.html" class="logo">
+                <span class="logo-icon">🐠</span>
+                <span class="logo-text">AquaLog</span>
+            </a>
             <div class="actions">
-                <button id="themeToggle" title="Design umschalten">🌓</button>
-                <a href="index.html" class="btn-back">Zurück</a>
+                <button id="themeToggle" class="btn-icon" title="Design umschalten">🌓</button>
+                <a href="index.html" class="btn-action">← Zurück</a>
             </div>
         </div>
     </header>
 
-    <main class="container">
+    <main class="container" style="padding: 1.5rem 0 3rem;">
         <section class="card">
-            <h2>Datenschutzerklärung</h2>
-            <p><strong>1. Datenschutz auf einen Blick</strong></p>
-            <p>Diese App ("AquaLog") ist eine rein lokale Anwendung. Ihre Aquarium-Messwerte werden nicht an einen Server übertragen. Alle Ihre persönlichen Eingaben werden ausschließlich lokal in Ihrem Browser gespeichert (Local Storage).</p>
-            
-            <p><strong>2. Hosting und Server-Log-Files</strong></p>
-            <p>Beim Aufrufen dieser Webseite erhebt und speichert der Provider der Seiten automatisch Informationen in sogenannten Server-Log-Files, die Ihr Browser automatisch an uns übermittelt. Dies sind: Browsertyp/Browserversion, verwendetes Betriebssystem, Referrer URL, Hostname des zugreifenden Rechners, Uhrzeit der Serveranfrage und IP-Adresse. Grundlage für die Datenverarbeitung ist Art. 6 Abs. 1 lit. f DSGVO.</p>
-
-            <p><strong>3. Wer ist verantwortlich für die Datenerfassung?</strong></p>
-            <p>Verantwortlich ist der Betreiber der App (siehe Impressum).</p>
-
-            <p><strong>4. Datenspeicherung (Local Storage)</strong></p>
-            <p>Diese App nutzt den "Local Storage" Ihres Browsers, um Ihre Messwerte dauerhaft auf Ihrem Gerät zu speichern. Es findet keine Übertragung dieser Daten an den Webserver oder an Dritte statt.</p>
-
-            <p><strong>5. Ihre Rechte</strong></p>
-            <p>Sie haben das Recht auf unentgeltliche Auskunft über Ihre gespeicherten Daten sowie ein Recht auf Berichtigung oder Löschung. Kontaktieren Sie uns dazu bitte über die im Impressum angegebenen Daten.</p>
+            <h2 class="section-title"><span class="icon">🔒</span> Datenschutzerklärung</h2>
+            <div class="legal-content">
+                <div>
+                    <p><strong>1. Datenschutz auf einen Blick</strong></p>
+                    <p>Diese App ("AquaLog") ist eine rein lokale Anwendung. Ihre Aquarium-Messwerte werden nicht an einen Server übertragen. Alle Ihre persönlichen Eingaben werden ausschließlich lokal in Ihrem Browser gespeichert (Local Storage).</p>
+                </div>
+                <div>
+                    <p><strong>2. Hosting und Server-Log-Files</strong></p>
+                    <p>Beim Aufrufen dieser Webseite erhebt und speichert der Provider der Seiten automatisch Informationen in sogenannten Server-Log-Files, die Ihr Browser automatisch an uns übermittelt. Dies sind: Browsertyp/Browserversion, verwendetes Betriebssystem, Referrer URL, Hostname des zugreifenden Rechners, Uhrzeit der Serveranfrage und IP-Adresse. Grundlage für die Datenverarbeitung ist Art. 6 Abs. 1 lit. f DSGVO.</p>
+                </div>
+                <div>
+                    <p><strong>3. Wer ist verantwortlich für die Datenerfassung?</strong></p>
+                    <p>Verantwortlich ist der Betreiber der App (siehe Impressum).</p>
+                </div>
+                <div>
+                    <p><strong>4. Datenspeicherung (Local Storage)</strong></p>
+                    <p>Diese App nutzt den "Local Storage" Ihres Browsers, um Ihre Messwerte dauerhaft auf Ihrem Gerät zu speichern. Es findet keine Übertragung dieser Daten an den Webserver oder an Dritte statt.</p>
+                </div>
+                <div>
+                    <p><strong>5. Ihre Rechte</strong></p>
+                    <p>Sie haben das Recht auf unentgeltliche Auskunft über Ihre gespeicherten Daten sowie ein Recht auf Berichtigung oder Löschung. Kontaktieren Sie uns dazu bitte über die im Impressum angegebenen Daten.</p>
+                </div>
+            </div>
         </section>
     </main>
 
     <footer>
         <div class="container">
-            <p>&copy; 2026 AquaLog - Minimalistisches Aquarium Logging</p>
+            <p class="copyright">&copy; 2026 AquaLog</p>
         </div>
     </footer>
     <script src="script.js"></script>

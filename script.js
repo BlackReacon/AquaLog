@@ -1,197 +1,332 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Elements
-    const aqForm = document.getElementById('aqForm');
-    const logList = document.getElementById('logList');
-    const dateInput = document.getElementById('date');
-    const exportBtn = document.getElementById('exportBtn');
-    const importBtn = document.getElementById('importBtn');
-    const importFile = document.getElementById('importFile');
-    const themeToggle = document.getElementById('themeToggle');
+    // --- Configuration ---
+    const STORAGE_KEY = 'aqualog_entries';
+    const IDEAL = {
+        temp: { min: 24, max: 26 },
+        ph:   { min: 6.5, max: 7.5 },
+        kh:   { min: 4, max: 8 }
+    };
 
-    // Dashboard Elements
-    const dashTemp = document.getElementById('dashTemp');
-    const dashPH = document.getElementById('dashPH');
-    const dashKH = document.getElementById('dashKH');
-    const lastUpdate = document.getElementById('lastUpdate');
+    // --- State ---
+    let entries = loadFromStorage();
+    let deleteTimeout = null;
+    let pendingDeleteIndex = null;
 
-    // --- Theme Logic ---
-    const currentTheme = localStorage.getItem('theme') || 'dark';
-    if (currentTheme === 'light') {
-        document.body.classList.add('light-mode');
+    // --- DOM Cache ---
+    const $ = id => document.getElementById(id);
+    const aqForm        = $('aqForm');
+    const logList       = $('logList');
+    const logCount      = $('logCount');
+    const dateInput     = $('date');
+    const exportBtn     = $('exportBtn');
+    const importBtn     = $('importBtn');
+    const importFile    = $('importFile');
+    const themeToggle   = $('themeToggle');
+    const toastContainer = $('toast-container');
+    const optionalTrigger = $('toggleOptional');
+    const optionalFields  = $('optionalFields');
+
+    const dash = {
+        temp: { val: $('dashTemp'), trend: $('trendTemp'), card: $('statTemp') },
+        ph:   { val: $('dashPH'),   trend: $('trendPH'),   card: $('statPH') },
+        kh:   { val: $('dashKH'),   trend: $('trendKH'),   card: $('statKH') },
+        lastUpdate: $('lastUpdate')
+    };
+
+    // --- Init ---
+    initTheme();
+    if (dateInput) dateInput.value = todayISO();
+    updateUI();
+    bindEvents();
+
+    // =====================
+    //  THEME
+    // =====================
+    function initTheme() {
+        if ((localStorage.getItem('theme') || 'dark') === 'light') {
+            document.body.classList.add('light-mode');
+        }
     }
 
-    if (themeToggle) {
-        themeToggle.addEventListener('click', () => {
+    // =====================
+    //  EVENT BINDING
+    // =====================
+    function bindEvents() {
+        themeToggle?.addEventListener('click', () => {
             document.body.classList.toggle('light-mode');
-            const theme = document.body.classList.contains('light-mode') ? 'light' : 'dark';
-            localStorage.setItem('theme', theme);
+            localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+        });
+
+        optionalTrigger?.addEventListener('click', () => {
+            const isOpen = optionalFields.classList.toggle('active');
+            optionalTrigger.textContent = isOpen
+                ? '➖ Weniger Parameter'
+                : '➕ Mehr Parameter (GH, NO₂, NO₃…)';
+        });
+
+        aqForm?.addEventListener('submit', handleSubmit);
+        exportBtn?.addEventListener('click', handleExport);
+        importBtn?.addEventListener('click', () => importFile?.click());
+        importFile?.addEventListener('change', handleImport);
+
+        // Event Delegation for delete buttons
+        logList?.addEventListener('click', e => {
+            const btn = e.target.closest('.btn-delete');
+            if (btn) requestDelete(parseInt(btn.dataset.index, 10));
         });
     }
 
-    // Set default date to today (if form exists)
-    const today = new Date().toISOString().split('T')[0];
-    if (dateInput) {
-        dateInput.value = today;
+    // =====================
+    //  FORM SUBMIT
+    // =====================
+    function handleSubmit(e) {
+        e.preventDefault();
+
+        const entry = {
+            id:    Date.now(),
+            date:  $('date').value,
+            temp:  numOrNull($('temp').value),
+            ph:    numOrNull($('ph').value),
+            kh:    numOrNull($('kh').value),
+            gh:    numOrNull($('gh')?.value),
+            no2:   numOrNull($('no2')?.value),
+            no3:   numOrNull($('no3')?.value),
+            nh4:   numOrNull($('nh4')?.value),
+            co2:   numOrNull($('co2')?.value),
+            notes: $('notes').value.trim(),
+            timestamp: Date.now()
+        };
+
+        entries.unshift(entry);
+        entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+        saveToStorage(entries);
+        updateUI();
+
+        aqForm.reset();
+        dateInput.value = todayISO();
+        toast('Messung gespeichert! 🐠', 'success');
     }
 
-    // Load initial data
-    let entries = loadFromStorage();
-    updateUI();
+    // =====================
+    //  DELETE WITH UNDO
+    // =====================
+    function requestDelete(index) {
+        if (deleteTimeout) { clearTimeout(deleteTimeout); executeDelete(); }
 
-    // --- Core Functions ---
+        pendingDeleteIndex = index;
+        const d = new Date(entries[index].date).toLocaleDateString('de-DE');
 
-    function loadFromStorage() {
-        const stored = localStorage.getItem('aqualog_entries');
-        return stored ? JSON.parse(stored) : [];
+        const t = toast(`Eintrag vom ${d} wird gelöscht…`, 'warning', 5000);
+        const undoBtn = document.createElement('button');
+        undoBtn.textContent = 'Undo';
+        undoBtn.style.cssText = 'background:#fff;color:#0c1e3a;border:none;padding:3px 10px;border-radius:6px;margin-left:10px;cursor:pointer;font-weight:700;font-size:0.82rem;font-family:inherit;';
+        undoBtn.addEventListener('click', () => {
+            clearTimeout(deleteTimeout);
+            deleteTimeout = null;
+            pendingDeleteIndex = null;
+            t.remove();
+            toast('Löschen abgebrochen ✓', 'success');
+        });
+        t.appendChild(undoBtn);
+
+        deleteTimeout = setTimeout(() => executeDelete(), 5000);
     }
 
-    function saveToStorage(data) {
-        localStorage.setItem('aqualog_entries', JSON.stringify(data));
+    function executeDelete() {
+        if (pendingDeleteIndex !== null) {
+            entries.splice(pendingDeleteIndex, 1);
+            saveToStorage(entries);
+            updateUI();
+            pendingDeleteIndex = null;
+            deleteTimeout = null;
+        }
     }
 
+    // =====================
+    //  UI RENDERING
+    // =====================
     function updateUI() {
-        if (dashTemp) renderDashboard();
-        if (logList) renderLog();
+        renderDashboard();
+        renderLog();
+        if (logCount) logCount.textContent = entries.length;
     }
 
     function renderDashboard() {
+        if (!dash.temp.val) return;
+
         if (entries.length === 0) {
-            dashTemp.textContent = '--';
-            dashPH.textContent = '--';
-            dashKH.textContent = '--';
-            lastUpdate.textContent = 'Noch keine Daten vorhanden';
+            ['temp', 'ph', 'kh'].forEach(k => {
+                dash[k].val.textContent = '--';
+                dash[k].trend.innerHTML = '';
+                dash[k].card.className = 'stat-item';
+            });
+            dash.lastUpdate.textContent = 'Noch keine Daten vorhanden';
             return;
         }
 
-        const latest = entries[0];
-        dashTemp.textContent = latest.temp || '--';
-        dashPH.textContent = latest.ph || '--';
-        dashKH.textContent = latest.kh || '--';
-        
-        const dateObj = new Date(latest.date);
-        lastUpdate.textContent = `Zuletzt aktualisiert am ${dateObj.toLocaleDateString('de-DE')}`;
+        const cur = entries[0];
+        const prev = entries[1] || null;
+
+        renderStat('temp', cur.temp, prev?.temp);
+        renderStat('ph', cur.ph, prev?.ph);
+        renderStat('kh', cur.kh, prev?.kh);
+
+        dash.lastUpdate.textContent = `Zuletzt: ${new Date(cur.date).toLocaleDateString('de-DE')}`;
+    }
+
+    function renderStat(key, val, prevVal) {
+        const el = dash[key];
+        el.val.textContent = val !== null ? val : '--';
+
+        // Status color
+        let cls = 'stat-item';
+        if (val !== null && IDEAL[key]) {
+            const { min, max } = IDEAL[key];
+            if (val >= min && val <= max) cls += ' status-ok';
+            else if (val < min * 0.85 || val > max * 1.15) cls += ' status-err';
+            else cls += ' status-warn';
+        }
+        el.card.className = cls;
+
+        // Trend arrow
+        if (val !== null && prevVal !== null) {
+            if (val > prevVal) el.trend.innerHTML = '<span class="trend-up">▲</span>';
+            else if (val < prevVal) el.trend.innerHTML = '<span class="trend-down">▼</span>';
+            else el.trend.innerHTML = '<span class="trend-stable">●</span>';
+        } else {
+            el.trend.innerHTML = '';
+        }
     }
 
     function renderLog() {
+        if (!logList) return;
+
         if (entries.length === 0) {
-            logList.innerHTML = '<p class="empty-msg">Noch keine Einträge vorhanden.</p>';
+            logList.innerHTML = '<div class="empty-state"><span class="empty-icon">🐟</span><p>Noch keine Einträge vorhanden.<br>Starte deine erste Messung!</p></div>';
             return;
         }
 
         logList.innerHTML = '';
-        entries.forEach((entry, index) => {
+        entries.forEach((entry, i) => {
             const dateStr = new Date(entry.date).toLocaleDateString('de-DE');
             const item = document.createElement('div');
             item.className = 'log-item';
-            
-            let notesHtml = entry.notes ? `<div class="log-notes">${entry.notes}</div>` : '';
-            
+
+            // Build value tags
+            const tags = [];
+            if (entry.temp !== null) tags.push(`🌡️ ${entry.temp}°C`);
+            if (entry.ph !== null)   tags.push(`🧪 pH ${entry.ph}`);
+            if (entry.kh !== null)   tags.push(`💎 KH ${entry.kh}`);
+            if (entry.gh !== null)   tags.push(`💎 GH ${entry.gh}`);
+            if (entry.no2 !== null)  tags.push(`🦠 NO₂ ${entry.no2}`);
+            if (entry.no3 !== null)  tags.push(`🌿 NO₃ ${entry.no3}`);
+            if (entry.nh4 !== null)  tags.push(`⚠️ NH₄ ${entry.nh4}`);
+            if (entry.co2 !== null)  tags.push(`💨 CO₂ ${entry.co2}`);
+
+            const tagsHtml = tags.map(t => `<span>${t}</span>`).join('');
+
             item.innerHTML = `
                 <div class="log-header">
-                    <span>📅 ${dateStr}</span>
-                    <button class="small-delete" onclick="deleteEntry(${index})" style="background:none; border:none; cursor:pointer; font-size: 0.8rem; color: #ff5252;">Löschen</button>
+                    <span class="log-date">📅 ${dateStr}</span>
+                    <button class="btn-delete" data-index="${i}">Löschen</button>
                 </div>
-                <div class="log-values">
-                    <span>🌡️ ${entry.temp || '--'}°C</span>
-                    <span>🧪 pH ${entry.ph || '--'}</span>
-                    <span>💎 KH ${entry.kh || '--'}</span>
-                </div>
-                ${notesHtml}
+                <div class="log-values">${tagsHtml}</div>
+                ${entry.notes ? '<div class="log-notes"></div>' : ''}
             `;
+
+            // XSS-safe notes
+            if (entry.notes) {
+                item.querySelector('.log-notes').textContent = entry.notes;
+            }
+
             logList.appendChild(item);
         });
     }
 
-    // --- Event Listeners ---
+    // =====================
+    //  IMPORT / EXPORT
+    // =====================
+    function handleExport() {
+        if (!entries.length) { toast('Keine Daten vorhanden!', 'error'); return; }
 
-    if (aqForm) {
-        aqForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-
-            const newEntry = {
-                date: document.getElementById('date').value,
-                temp: document.getElementById('temp').value,
-                ph: document.getElementById('ph').value,
-                kh: document.getElementById('kh').value,
-                notes: document.getElementById('notes').value,
-                timestamp: Date.now()
-            };
-
-            entries.unshift(newEntry);
-            entries.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-            saveToStorage(entries);
-            updateUI();
-            
-            aqForm.reset();
-            dateInput.value = today;
+        const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = Object.assign(document.createElement('a'), {
+            href: url,
+            download: `aqualog_backup_${todayISO()}.json`
         });
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Backup erstellt! 💾', 'success');
     }
 
-    window.deleteEntry = (index) => {
-        if (confirm('Diesen Eintrag wirklich löschen?')) {
-            entries.splice(index, 1);
-            saveToStorage(entries);
-            updateUI();
-        }
-    };
+    function handleImport(e) {
+        const file = e.target.files[0];
+        if (!file) return;
 
-    // --- Import / Export ---
+        const reader = new FileReader();
+        reader.onload = event => {
+            try {
+                const data = JSON.parse(event.target.result);
+                if (!Array.isArray(data)) { toast('Ungültiges Format!', 'error'); return; }
 
-    if (exportBtn) {
-        exportBtn.addEventListener('click', () => {
-            if (entries.length === 0) {
-                alert('Keine Daten zum Exportieren vorhanden.');
-                return;
-            }
-
-            const dataStr = JSON.stringify(entries, null, 2);
-            const blob = new Blob([dataStr], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            
-            const a = document.createElement('a');
-            const fileName = `aqualog_backup_${new Date().toISOString().split('T')[0]}.json`;
-            a.href = url;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        });
-    }
-
-    if (importBtn) {
-        importBtn.addEventListener('click', () => {
-            importFile.click();
-        });
-    }
-
-    if (importFile) {
-        importFile.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                try {
-                    const importedData = JSON.parse(event.target.result);
-                    if (Array.isArray(importedData)) {
-                        if (confirm(`Sollen ${importedData.length} Einträge importiert werden? Bestehende Daten werden überschrieben.`)) {
-                            entries = importedData;
-                            saveToStorage(entries);
-                            updateUI();
-                            alert('Import erfolgreich!');
-                        }
-                    } else {
-                        alert('Ungültiges Dateiformat.');
-                    }
-                } catch (err) {
-                    alert('Fehler beim Lesen der Datei.');
-                    console.error(err);
+                if (confirm(`${data.length} Einträge importieren?\nBestehende Daten werden überschrieben.`)) {
+                    entries = data;
+                    saveToStorage(entries);
+                    updateUI();
+                    toast('Import erfolgreich! 📂', 'success');
                 }
-            };
-            reader.readAsText(file);
-            importFile.value = '';
-        });
+            } catch {
+                toast('Fehler beim Lesen der Datei!', 'error');
+            }
+        };
+        reader.readAsText(file);
+        importFile.value = '';
+    }
+
+    // =====================
+    //  TOAST SYSTEM
+    // =====================
+    function toast(message, type = 'info', duration = 3000) {
+        if (!toastContainer) return null;
+
+        const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.innerHTML = `<span class="toast-icon">${icons[type] || ''}</span> <span>${message}</span>`;
+        toastContainer.appendChild(el);
+
+        if (duration > 0) {
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(20px)';
+                el.style.transition = 'all 0.3s ease';
+                setTimeout(() => el.remove(), 300);
+            }, duration);
+        }
+
+        return el;
+    }
+
+    // =====================
+    //  HELPERS
+    // =====================
+    function loadFromStorage() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch { return []; }
+    }
+
+    function saveToStorage(data) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function todayISO() {
+        return new Date().toISOString().split('T')[0];
+    }
+
+    function numOrNull(v) {
+        const n = parseFloat(v);
+        return isNaN(n) ? null : n;
     }
 });
