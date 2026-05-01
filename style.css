@@ -392,6 +392,119 @@ main > .container {
     color: var(--text-muted);
 }
 
+/* ===========================
+   ASSESSMENT PANEL
+   =========================== */
+.assessment {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--card-border);
+    animation: fadeInUp 0.4s ease-out both;
+}
+
+.assessment-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    transition: background var(--transition);
+}
+
+.assessment-header.grade-ok   { background: var(--success-bg); }
+.assessment-header.grade-warn { background: var(--warning-bg); }
+.assessment-header.grade-err  { background: var(--danger-bg); }
+
+.assessment-overall-icon {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.assessment-overall-title {
+    font-size: 1rem;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 0.15rem;
+}
+
+.assessment-overall-desc {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.assessment-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.assess-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    background: var(--input-bg);
+    font-size: 0.85rem;
+    transition: all var(--transition);
+}
+
+.assess-row:hover {
+    background: var(--card-bg-hover);
+}
+
+.assess-icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+    width: 1.4rem;
+    text-align: center;
+}
+
+.assess-name {
+    font-weight: 600;
+    min-width: 3.5rem;
+}
+
+.assess-value {
+    font-weight: 700;
+    min-width: 4rem;
+}
+
+.assess-bar-wrap {
+    flex: 1;
+    height: 6px;
+    background: var(--card-border);
+    border-radius: 3px;
+    overflow: hidden;
+    min-width: 40px;
+}
+
+.assess-bar {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease, background 0.3s ease;
+}
+
+.assess-bar.ok   { background: var(--success); }
+.assess-bar.warn { background: var(--warning); }
+.assess-bar.err  { background: var(--danger); }
+
+.assess-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    flex-shrink: 0;
+    min-width: 5rem;
+    text-align: center;
+}
+
+.assess-label.ok   { color: var(--success); background: var(--success-bg); }
+.assess-label.warn { color: #c9970c; background: var(--warning-bg); }
+.assess-label.err  { color: var(--danger); background: var(--danger-bg); }
+
 /* Empty State */
 .empty-state {
     text-align: center;

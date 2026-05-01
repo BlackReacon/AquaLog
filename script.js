@@ -2,9 +2,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Configuration ---
     const STORAGE_KEY = 'aqualog_entries';
     const IDEAL = {
-        temp: { min: 24, max: 26 },
-        ph:   { min: 6.5, max: 7.5 },
-        kh:   { min: 4, max: 8 }
+        temp: { min: 24,   max: 26,   name: 'Temp',  unit: '°C',   icon: '🌡️' },
+        ph:   { min: 6.5,  max: 7.5,  name: 'pH',    unit: '',     icon: '🧪' },
+        kh:   { min: 4,    max: 8,    name: 'KH',    unit: '°dH',  icon: '💎' },
+        gh:   { min: 6,    max: 16,   name: 'GH',    unit: '°dH',  icon: '💎' },
+        no2:  { min: 0,    max: 0.1,  name: 'NO₂',   unit: 'mg/l', icon: '🦠' },
+        no3:  { min: 0,    max: 25,   name: 'NO₃',   unit: 'mg/l', icon: '🌿' },
+        nh4:  { min: 0,    max: 0.05, name: 'NH₄',   unit: 'mg/l', icon: '⚠️' },
+        co2:  { min: 15,   max: 35,   name: 'CO₂',   unit: 'mg/l', icon: '💨' }
     };
 
     // --- State ---
@@ -147,6 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // =====================
     function updateUI() {
         renderDashboard();
+        renderAssessment();
         renderLog();
         if (logCount) logCount.textContent = entries.length;
     }
@@ -196,6 +202,101 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             el.trend.innerHTML = '';
         }
+    }
+
+    // =====================
+    //  ASSESSMENT
+    // =====================
+    function renderAssessment() {
+        const panel = $('assessment');
+        const header = panel?.querySelector('.assessment-header');
+        const details = $('assessmentDetails');
+        const overallIcon = $('overallIcon');
+        const overallTitle = $('overallTitle');
+        const overallDesc = $('overallDesc');
+        if (!panel || entries.length === 0) {
+            if (panel) panel.style.display = 'none';
+            return;
+        }
+
+        panel.style.display = 'block';
+        const latest = entries[0];
+        const results = [];
+
+        for (const [key, range] of Object.entries(IDEAL)) {
+            const val = latest[key];
+            if (val === null || val === undefined) continue;
+
+            let status, label, pct;
+            const { min, max } = range;
+
+            if (val >= min && val <= max) {
+                status = 'ok';
+                label = 'Optimal';
+                pct = 100;
+            } else {
+                // How far off from ideal range?
+                let dist;
+                if (val < min) {
+                    dist = min > 0 ? (min - val) / min : 0;
+                } else {
+                    dist = max > 0 ? (val - max) / max : 1;
+                }
+                if (dist <= 0.15) {
+                    status = 'warn';
+                    label = val < min ? 'Etwas niedrig' : 'Etwas hoch';
+                    pct = 70;
+                } else {
+                    status = 'err';
+                    label = val < min ? 'Zu niedrig!' : 'Zu hoch!';
+                    pct = 35;
+                }
+            }
+
+            results.push({ key, val, status, label, pct, ...range });
+        }
+
+        // Overall grade
+        const hasErr = results.some(r => r.status === 'err');
+        const hasWarn = results.some(r => r.status === 'warn');
+        let grade, gradeIcon, gradeTitle, gradeDesc;
+
+        if (hasErr) {
+            grade = 'err';
+            gradeIcon = '🔴';
+            gradeTitle = 'Achtung – Handlungsbedarf';
+            gradeDesc = 'Ein oder mehrere Werte liegen deutlich außerhalb des Idealbereichs.';
+        } else if (hasWarn) {
+            grade = 'warn';
+            gradeIcon = '🟡';
+            gradeTitle = 'Leicht auffällig';
+            gradeDesc = 'Einige Werte weichen leicht ab. Beobachte die Entwicklung.';
+        } else {
+            grade = 'ok';
+            gradeIcon = '🟢';
+            gradeTitle = 'Alles im grünen Bereich!';
+            gradeDesc = 'Deine Wasserwerte sind optimal für deine Aquarienbewohner.';
+        }
+
+        header.className = `assessment-header grade-${grade}`;
+        overallIcon.textContent = gradeIcon;
+        overallTitle.textContent = gradeTitle;
+        overallDesc.textContent = gradeDesc;
+
+        // Detail rows
+        details.innerHTML = '';
+        results.forEach(r => {
+            const row = document.createElement('div');
+            row.className = 'assess-row';
+            row.innerHTML = `
+                <span class="assess-icon">${r.icon}</span>
+                <span class="assess-name">${r.name}</span>
+                <span class="assess-value">${r.val} ${r.unit}</span>
+                <div class="assess-bar-wrap"><div class="assess-bar ${r.status}" style="width: ${r.pct}%"></div></div>
+                <span class="assess-label ${r.status}">${r.label}</span>
+            `;
+            details.appendChild(row);
+        });
     }
 
     function renderLog() {
