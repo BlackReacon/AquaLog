@@ -11,6 +11,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐠</text></svg>">
+
     <!-- Open Graph -->
     <meta property="og:title" content="AquaLog – Aquarium Messwerte">
     <meta property="og:description" content="Verfolge deine Wasserwerte einfach und sicher.">
@@ -18,6 +22,9 @@
 
     <link rel="stylesheet" href="style.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐠</text></svg>">
+
+    <!-- Chart.js (für Verlaufsgraphen) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
     <!-- Animated Background -->
@@ -33,132 +40,370 @@
                 <span class="logo-icon">🐠</span>
                 <span class="logo-text">AquaLog</span>
             </div>
-            <nav class="actions" aria-label="Aktionen">
-                <button id="themeToggle" class="btn-icon" title="Design umschalten" aria-label="Theme wechseln">🌓</button>
-                <button id="exportBtn" class="btn-action" title="Daten exportieren" aria-label="Daten exportieren">💾 <span>Export</span></button>
-                <button id="importBtn" class="btn-action" title="Daten importieren" aria-label="Daten importieren">📂 <span>Import</span></button>
-                <input type="file" id="importFile" accept=".json" hidden>
-            </nav>
+            <div class="header-controls">
+                <select id="tankSelect" class="tank-select" aria-label="Becken auswählen"></select>
+                <nav class="actions" aria-label="Aktionen">
+                    <button id="tutorialBtn" class="btn-icon" title="Tutorial starten" aria-label="Tutorial starten">❓</button>
+                    <button id="themeToggle" class="btn-icon" title="Design umschalten" aria-label="Theme wechseln">🌓</button>
+                    <input type="file" id="importFile" accept=".json" hidden>
+                </nav>
+            </div>
         </div>
     </header>
 
-    <main class="container">
-        <!-- Dashboard -->
-        <section id="dashboard" class="card" aria-labelledby="dash-title">
-            <h2 class="section-title" id="dash-title">
-                <span class="icon">📊</span> Aktuelle Werte
-            </h2>
-            <div class="stats-grid" aria-live="polite">
-                <div id="statTemp" class="stat-item">
-                    <span class="label">Temperatur</span>
-                    <span id="dashTemp" class="value">--</span><span class="unit">°C</span>
-                    <div id="trendTemp" class="trend"></div>
-                </div>
-                <div id="statPH" class="stat-item">
-                    <span class="label">pH-Wert</span>
-                    <span id="dashPH" class="value">--</span>
-                    <div id="trendPH" class="trend"></div>
-                </div>
-                <div id="statKH" class="stat-item">
-                    <span class="label">KH</span>
-                    <span id="dashKH" class="value">--</span><span class="unit">°dH</span>
-                    <div id="trendKH" class="trend"></div>
-                </div>
-            </div>
-            <p id="lastUpdate" class="last-update">Noch keine Daten vorhanden</p>
+    <!-- Tab-Navigation -->
+    <nav class="tab-nav" role="tablist" aria-label="Bereiche">
+        <div class="container tab-nav-inner">
+            <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">
+                <span class="tab-icon">📊</span><span class="tab-label">Übersicht</span>
+            </button>
+            <button class="tab-btn" data-tab="entry" role="tab" aria-selected="false">
+                <span class="tab-icon">📝</span><span class="tab-label">Eintrag</span>
+            </button>
+            <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">
+                <span class="tab-icon">📈</span><span class="tab-label">Verlauf</span>
+            </button>
+            <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+                <span class="tab-icon">⚙️</span><span class="tab-label">Einstellungen</span>
+            </button>
+        </div>
+    </nav>
 
-            <!-- Bewertung -->
-            <div id="assessment" class="assessment" style="display: none;">
-                <div class="assessment-header">
-                    <span id="overallIcon" class="assessment-overall-icon"></span>
-                    <div>
-                        <strong id="overallTitle" class="assessment-overall-title"></strong>
-                        <p id="overallDesc" class="assessment-overall-desc"></p>
+    <main class="container">
+
+        <!-- =========================================================
+             ÜBERSICHT
+             ========================================================= -->
+        <section id="tab-overview" class="tab-panel active" role="tabpanel">
+
+            <!-- Onboarding -->
+            <div id="onboarding" class="card onboarding" hidden>
+                <span class="onboarding-icon">🐠</span>
+                <h2>Willkommen bei AquaLog!</h2>
+                <p>Verfolge deine Wasserwerte und halte dein Aquarium gesund. Alle Daten bleiben sicher auf deinem Gerät.</p>
+                <ul class="onboarding-features">
+                    <li><span>📊</span> Übersichtliches Dashboard mit Bewertung</li>
+                    <li><span>📈</span> Verlaufsgraphen für alle Parameter</li>
+                    <li><span>💧</span> Wasserwechsel-Tracker</li>
+                    <li><span>🐟</span> Mehrere Becken verwalten</li>
+                </ul>
+                <button id="onboardingStart" class="btn-primary">🚀 Ersten Eintrag erstellen</button>
+            </div>
+
+            <!-- Dashboard -->
+            <section id="dashboard" class="card" aria-labelledby="dash-title">
+                <h2 class="section-title" id="dash-title">
+                    <span class="icon">📊</span> Aktuelle Werte
+                    <span id="lastUpdate" class="last-update-inline"></span>
+                </h2>
+
+                <div class="stats-grid" id="statsGrid" aria-live="polite">
+                    <!-- befüllt via JS -->
+                </div>
+
+                <!-- Bewertung -->
+                <div id="assessment" class="assessment" hidden>
+                    <div class="assessment-header">
+                        <span id="overallIcon" class="assessment-overall-icon"></span>
+                        <div>
+                            <strong id="overallTitle" class="assessment-overall-title"></strong>
+                            <p id="overallDesc" class="assessment-overall-desc"></p>
+                        </div>
+                    </div>
+                    <div id="assessmentDetails" class="assessment-details"></div>
+                </div>
+            </section>
+
+            <!-- Wasserwechsel-Karte -->
+            <section id="waterChangeCard" class="card" aria-labelledby="wc-title">
+                <h2 class="section-title" id="wc-title">
+                    <span class="icon">💧</span> Wasserwechsel
+                </h2>
+                <div class="wc-info">
+                    <div class="wc-stat">
+                        <span class="label">Letzter Wechsel</span>
+                        <strong id="wcLast">–</strong>
+                        <span id="wcAgo" class="wc-ago"></span>
+                    </div>
+                    <div class="wc-stat">
+                        <span class="label">Empfohlen alle</span>
+                        <strong><span id="wcInterval">7</span> Tage</strong>
                     </div>
                 </div>
-                <div id="assessmentDetails" class="assessment-details"></div>
-            </div>
+                <div id="wcProgressWrap" class="wc-progress-wrap" hidden>
+                    <div id="wcProgress" class="wc-progress"></div>
+                </div>
+                <button id="logWaterChangeBtn" class="btn-secondary">💧 Wasserwechsel eintragen</button>
+            </section>
+
+            <!-- Quick Stats -->
+            <section id="monthlyStats" class="card" aria-labelledby="ms-title" hidden>
+                <h2 class="section-title" id="ms-title">
+                    <span class="icon">📅</span> Letzte 30 Tage
+                </h2>
+                <div id="monthlyStatsGrid" class="monthly-grid"></div>
+            </section>
+
         </section>
 
-        <!-- Formular -->
-        <section id="entry-form" class="card" aria-labelledby="form-title">
-            <h2 class="section-title" id="form-title">
-                <span class="icon">📝</span> Neue Messung
-            </h2>
-            <form id="aqForm" novalidate>
-                <div class="form-group">
-                    <label for="date">Datum</label>
-                    <input type="date" id="date" required>
-                </div>
+        <!-- =========================================================
+             EINTRAG
+             ========================================================= -->
+        <section id="tab-entry" class="tab-panel" role="tabpanel">
+            <section class="card" aria-labelledby="form-title">
+                <h2 class="section-title" id="form-title">
+                    <span class="icon">📝</span> <span id="formTitle">Neue Messung</span>
+                </h2>
 
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label for="temp">Temp (°C)</label>
-                        <input type="number" id="temp" step="0.1" min="0" max="50" placeholder="25.0">
-                    </div>
-                    <div class="form-group">
-                        <label for="ph">pH-Wert</label>
-                        <input type="number" id="ph" step="0.1" min="0" max="14" placeholder="7.0">
-                    </div>
-                    <div class="form-group">
-                        <label for="kh">KH (°dH)</label>
-                        <input type="number" id="kh" step="0.5" min="0" max="40" placeholder="6">
-                    </div>
-                </div>
-
-                <!-- Optionale Parameter -->
-                <button type="button" class="collapsible-trigger" id="toggleOptional">
-                    ➕ Mehr Parameter (GH, NO₂, NO₃…)
+                <button type="button" id="prefillLast" class="btn-secondary btn-prefill">
+                    ↩️ Werte des letzten Eintrags übernehmen
                 </button>
 
-                <div class="collapsible-content" id="optionalFields">
+                <form id="aqForm" novalidate>
+                    <input type="hidden" id="editId">
+
+                    <div class="form-group">
+                        <label for="date">Datum</label>
+                        <input type="date" id="date" required>
+                    </div>
+
                     <div class="form-grid">
                         <div class="form-group">
-                            <label for="gh">GH (°dH)</label>
-                            <input type="number" id="gh" step="0.5" placeholder="10">
+                            <label for="temp">Temp (°C)</label>
+                            <input type="number" id="temp" step="0.1" min="0" max="50" placeholder="25.0">
+                            <span class="field-error" data-error-for="temp"></span>
                         </div>
                         <div class="form-group">
-                            <label for="no2">NO₂ (mg/l)</label>
-                            <input type="number" id="no2" step="0.01" placeholder="0.0">
+                            <label for="ph">pH-Wert</label>
+                            <input type="number" id="ph" step="0.1" min="0" max="14" placeholder="7.0">
+                            <span class="field-error" data-error-for="ph"></span>
                         </div>
                         <div class="form-group">
-                            <label for="no3">NO₃ (mg/l)</label>
-                            <input type="number" id="no3" step="1" placeholder="10">
-                        </div>
-                        <div class="form-group">
-                            <label for="nh4">NH₄ (mg/l)</label>
-                            <input type="number" id="nh4" step="0.01" placeholder="0.0">
-                        </div>
-                        <div class="form-group">
-                            <label for="co2">CO₂ (mg/l)</label>
-                            <input type="number" id="co2" step="1" placeholder="20">
+                            <label for="kh">KH (°dH)</label>
+                            <input type="number" id="kh" step="0.5" min="0" max="40" placeholder="6">
+                            <span class="field-error" data-error-for="kh"></span>
                         </div>
                     </div>
-                </div>
 
-                <div class="form-group" style="margin-top: 1rem;">
-                    <label for="notes">Notizen</label>
-                    <textarea id="notes" rows="3" placeholder="Wasserwechsel, Düngung, Beobachtungen…"></textarea>
-                </div>
+                    <button type="button" class="collapsible-trigger" id="toggleOptional">
+                        ➕ Mehr Parameter (GH, NO₂, NO₃…)
+                    </button>
 
-                <button type="submit" class="btn-primary">💾 Messung speichern</button>
-            </form>
+                    <div class="collapsible-content" id="optionalFields">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="gh">GH (°dH)</label>
+                                <input type="number" id="gh" step="0.5" placeholder="10">
+                                <span class="field-error" data-error-for="gh"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="no2">NO₂ (mg/l)</label>
+                                <input type="number" id="no2" step="0.01" placeholder="0.0">
+                                <span class="field-error" data-error-for="no2"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="no3">NO₃ (mg/l)</label>
+                                <input type="number" id="no3" step="1" placeholder="10">
+                                <span class="field-error" data-error-for="no3"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="nh4">NH₄ (mg/l)</label>
+                                <input type="number" id="nh4" step="0.01" placeholder="0.0">
+                                <span class="field-error" data-error-for="nh4"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="co2">CO₂ (mg/l)</label>
+                                <input type="number" id="co2" step="1" placeholder="20">
+                                <span class="field-error" data-error-for="co2"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 1rem;">
+                        <label for="notes">Notizen</label>
+                        <textarea id="notes" rows="3" placeholder="Wasserwechsel, Düngung, Beobachtungen…"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" id="cancelEdit" class="btn-secondary" hidden>Abbrechen</button>
+                        <button type="submit" class="btn-primary" id="submitBtn">💾 Messung speichern</button>
+                    </div>
+                </form>
+            </section>
         </section>
 
-        <!-- Verlauf -->
-        <section id="log-section" class="card" aria-labelledby="log-title">
-            <h2 class="section-title" id="log-title">
-                <span class="icon">📜</span> Verlauf
-                <span id="logCount" class="badge">0</span>
-            </h2>
-            <div id="logList" class="log-list">
-                <div class="empty-state">
-                    <span class="empty-icon">🐟</span>
-                    <p>Noch keine Einträge vorhanden.<br>Starte deine erste Messung!</p>
+        <!-- =========================================================
+             VERLAUF
+             ========================================================= -->
+        <section id="tab-history" class="tab-panel" role="tabpanel">
+
+            <!-- Charts -->
+            <section class="card" aria-labelledby="chart-title">
+                <h2 class="section-title" id="chart-title">
+                    <span class="icon">📈</span> Verlaufsgraphen
+                </h2>
+
+                <div class="chart-controls">
+                    <label for="chartParam" class="chart-control-label">Parameter</label>
+                    <select id="chartParam" class="chart-select">
+                        <option value="temp">🌡️ Temperatur</option>
+                        <option value="ph">🧪 pH</option>
+                        <option value="kh">💎 KH</option>
+                        <option value="gh">💎 GH</option>
+                        <option value="no2">🦠 NO₂</option>
+                        <option value="no3">🌿 NO₃</option>
+                        <option value="nh4">⚠️ NH₄</option>
+                        <option value="co2">💨 CO₂</option>
+                    </select>
+
+                    <label for="chartRange" class="chart-control-label">Zeitraum</label>
+                    <select id="chartRange" class="chart-select">
+                        <option value="7">7 Tage</option>
+                        <option value="30" selected>30 Tage</option>
+                        <option value="90">90 Tage</option>
+                        <option value="365">1 Jahr</option>
+                        <option value="0">Alle</option>
+                    </select>
                 </div>
-            </div>
+
+                <div class="chart-wrap">
+                    <canvas id="historyChart" aria-label="Verlaufsgraph"></canvas>
+                    <div id="chartEmpty" class="chart-empty" hidden>
+                        <span>📉</span>
+                        <p>Nicht genug Daten für diesen Zeitraum.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Filter / Suche -->
+            <section class="card" aria-labelledby="log-title">
+                <h2 class="section-title" id="log-title">
+                    <span class="icon">📜</span> Protokoll
+                    <span id="logCount" class="badge">0</span>
+                </h2>
+
+                <div class="log-filters">
+                    <input type="search" id="searchLog" class="search-input" placeholder="🔍 In Notizen suchen…">
+                    <select id="filterStatus" class="chart-select">
+                        <option value="all">Alle Einträge</option>
+                        <option value="warn">Mit Warnungen</option>
+                        <option value="err">Mit Fehlern</option>
+                        <option value="wc">Nur Wasserwechsel</option>
+                    </select>
+                </div>
+
+                <div id="logList" class="log-list">
+                    <!-- befüllt via JS -->
+                </div>
+
+                <button id="loadMoreBtn" class="btn-secondary load-more" hidden>Mehr laden</button>
+            </section>
         </section>
+
+        <!-- =========================================================
+             EINSTELLUNGEN
+             ========================================================= -->
+        <section id="tab-settings" class="tab-panel" role="tabpanel">
+
+            <!-- Becken-Verwaltung -->
+            <section class="card" aria-labelledby="tank-title">
+                <h2 class="section-title" id="tank-title">
+                    <span class="icon">🐟</span> Becken
+                </h2>
+                <div id="tankList" class="tank-list"></div>
+                <div class="form-grid form-grid-2">
+                    <div class="form-group">
+                        <label for="newTankName">Neues Becken</label>
+                        <input type="text" id="newTankName" placeholder="z. B. Wohnzimmer 200 L" maxlength="50">
+                    </div>
+                    <div class="form-group">
+                        <label for="newTankProfile">Profil</label>
+                        <select id="newTankProfile">
+                            <option value="freshwater">Süßwasser</option>
+                            <option value="saltwater">Meerwasser</option>
+                            <option value="brackish">Brackwasser</option>
+                            <option value="custom">Benutzerdefiniert</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="addTankBtn" class="btn-secondary">➕ Becken hinzufügen</button>
+            </section>
+
+            <!-- Idealwerte -->
+            <section class="card" aria-labelledby="ideal-title">
+                <h2 class="section-title" id="ideal-title">
+                    <span class="icon">🎯</span> Idealwerte – <span id="idealTankName"></span>
+                </h2>
+                <p class="hint">Standard für das aktuell ausgewählte Becken. Bei Änderung wird automatisch zum Profil <strong>Benutzerdefiniert</strong> gewechselt.</p>
+                <div id="idealEditor" class="ideal-editor"></div>
+                <button id="resetIdealBtn" class="btn-secondary">🔄 Auf Standard zurücksetzen</button>
+            </section>
+
+            <!-- Wasserwechsel-Intervall -->
+            <section class="card" aria-labelledby="wc-set-title">
+                <h2 class="section-title" id="wc-set-title">
+                    <span class="icon">💧</span> Wasserwechsel-Erinnerung
+                </h2>
+                <div class="form-group">
+                    <label for="wcIntervalInput">Intervall (Tage)</label>
+                    <input type="number" id="wcIntervalInput" min="1" max="60" step="1" value="7">
+                </div>
+            </section>
+
+            <!-- Daten -->
+            <section class="card" aria-labelledby="data-title">
+                <h2 class="section-title" id="data-title">
+                    <span class="icon">🗂️</span> Daten
+                </h2>
+                <div class="data-actions">
+                    <button id="exportBtn2" class="btn-secondary">💾 Alle Daten exportieren</button>
+                    <button id="importBtn2" class="btn-secondary">📂 Daten importieren</button>
+                    <button id="clearTankBtn" class="btn-danger">🗑️ Aktuelles Becken leeren</button>
+                </div>
+            </section>
+
+        </section>
+
     </main>
+
+    <!-- Floating Action Button -->
+    <button id="fab" class="fab" aria-label="Neuen Eintrag erstellen" title="Neuen Eintrag erstellen">+</button>
+
+    <!-- Modal -->
+    <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content card">
+            <h3 id="modalTitle" class="modal-title"></h3>
+            <p id="modalBody" class="modal-body"></p>
+            <div id="modalCustom" class="modal-custom"></div>
+            <div class="modal-actions">
+                <button id="modalCancel" class="btn-secondary">Abbrechen</button>
+                <button id="modalConfirm" class="btn-primary">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tutorial -->
+    <div id="tutorial" class="tutorial" hidden aria-hidden="true">
+        <div id="tutorialOverlay" class="tutorial-overlay"></div>
+        <div id="tutorialSpotlight" class="tutorial-spotlight"></div>
+        <div id="tutorialCard" class="tutorial-card card" role="dialog" aria-label="Tutorial">
+            <div class="tutorial-progress">
+                <div id="tutorialDots" class="tutorial-dots"></div>
+                <button id="tutorialClose" class="tutorial-close" aria-label="Tutorial schließen">✕</button>
+            </div>
+            <div class="tutorial-body">
+                <span id="tutorialIcon" class="tutorial-step-icon"></span>
+                <span class="tutorial-counter"></span>
+                <h3 id="tutorialTitle" class="tutorial-step-title"></h3>
+                <p id="tutorialText" class="tutorial-step-text"></p>
+            </div>
+            <div class="tutorial-actions">
+                <button id="tutorialBack" class="btn-secondary tutorial-nav">← Zurück</button>
+                <button id="tutorialNext" class="btn-primary tutorial-nav">Weiter →</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Toast Container -->
     <div id="toast-container" aria-live="assertive"></div>
