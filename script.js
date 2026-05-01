@@ -1,10 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // Elements
     const aqForm = document.getElementById('aqForm');
     const logList = document.getElementById('logList');
     const dateInput = document.getElementById('date');
     const exportBtn = document.getElementById('exportBtn');
     const importBtn = document.getElementById('importBtn');
     const importFile = document.getElementById('importFile');
+    const themeToggle = document.getElementById('themeToggle');
 
     // Dashboard Elements
     const dashTemp = document.getElementById('dashTemp');
@@ -12,9 +14,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const dashKH = document.getElementById('dashKH');
     const lastUpdate = document.getElementById('lastUpdate');
 
-    // Set default date to today
+    // --- Theme Logic ---
+    const currentTheme = localStorage.getItem('theme') || 'dark';
+    if (currentTheme === 'light') {
+        document.body.classList.add('light-mode');
+    }
+
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light-mode');
+            const theme = document.body.classList.contains('light-mode') ? 'light' : 'dark';
+            localStorage.setItem('theme', theme);
+        });
+    }
+
+    // Set default date to today (if form exists)
     const today = new Date().toISOString().split('T')[0];
-    dateInput.value = today;
+    if (dateInput) {
+        dateInput.value = today;
+    }
 
     // Load initial data
     let entries = loadFromStorage();
@@ -32,8 +50,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function updateUI() {
-        renderDashboard();
-        renderLog();
+        if (dashTemp) renderDashboard();
+        if (logList) renderLog();
     }
 
     function renderDashboard() {
@@ -45,7 +63,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Entries are sorted by date desc, so the first one is the latest
         const latest = entries[0];
         dashTemp.textContent = latest.temp || '--';
         dashPH.textContent = latest.ph || '--';
@@ -87,31 +104,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Event Listeners ---
 
-    aqForm.addEventListener('submit', (e) => {
-        e.preventDefault();
+    if (aqForm) {
+        aqForm.addEventListener('submit', (e) => {
+            e.preventDefault();
 
-        const newEntry = {
-            date: document.getElementById('date').value,
-            temp: document.getElementById('temp').value,
-            ph: document.getElementById('ph').value,
-            kh: document.getElementById('kh').value,
-            notes: document.getElementById('notes').value,
-            timestamp: Date.now() // for precise sorting if dates are equal
-        };
+            const newEntry = {
+                date: document.getElementById('date').value,
+                temp: document.getElementById('temp').value,
+                ph: document.getElementById('ph').value,
+                kh: document.getElementById('kh').value,
+                notes: document.getElementById('notes').value,
+                timestamp: Date.now()
+            };
 
-        // Add to entries, sort by date (descending)
-        entries.unshift(newEntry);
-        entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+            entries.unshift(newEntry);
+            entries.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-        saveToStorage(entries);
-        updateUI();
-        
-        // Reset form but keep date
-        aqForm.reset();
-        dateInput.value = today;
-    });
+            saveToStorage(entries);
+            updateUI();
+            
+            aqForm.reset();
+            dateInput.value = today;
+        });
+    }
 
-    // Make delete function global so it's accessible from inline onclick
     window.deleteEntry = (index) => {
         if (confirm('Diesen Eintrag wirklich löschen?')) {
             entries.splice(index, 1);
@@ -122,55 +138,60 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Import / Export ---
 
-    exportBtn.addEventListener('click', () => {
-        if (entries.length === 0) {
-            alert('Keine Daten zum Exportieren vorhanden.');
-            return;
-        }
-
-        const dataStr = JSON.stringify(entries, null, 2);
-        const blob = new Blob([dataStr], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        
-        const a = document.createElement('a');
-        const fileName = `aqualog_backup_${new Date().toISOString().split('T')[0]}.json`;
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-    });
-
-    importBtn.addEventListener('click', () => {
-        importFile.click();
-    });
-
-    importFile.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            try {
-                const importedData = JSON.parse(event.target.result);
-                if (Array.isArray(importedData)) {
-                    if (confirm(`Sollen ${importedData.length} Einträge importiert werden? Bestehende Daten werden überschrieben.`)) {
-                        entries = importedData;
-                        saveToStorage(entries);
-                        updateUI();
-                        alert('Import erfolgreich!');
-                    }
-                } else {
-                    alert('Ungültiges Dateiformat.');
-                }
-            } catch (err) {
-                alert('Fehler beim Lesen der Datei.');
-                console.error(err);
+    if (exportBtn) {
+        exportBtn.addEventListener('click', () => {
+            if (entries.length === 0) {
+                alert('Keine Daten zum Exportieren vorhanden.');
+                return;
             }
-        };
-        reader.readAsText(file);
-        // Reset file input
-        importFile.value = '';
-    });
+
+            const dataStr = JSON.stringify(entries, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            const fileName = `aqualog_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+    }
+
+    if (importBtn) {
+        importBtn.addEventListener('click', () => {
+            importFile.click();
+        });
+    }
+
+    if (importFile) {
+        importFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    if (Array.isArray(importedData)) {
+                        if (confirm(`Sollen ${importedData.length} Einträge importiert werden? Bestehende Daten werden überschrieben.`)) {
+                            entries = importedData;
+                            saveToStorage(entries);
+                            updateUI();
+                            alert('Import erfolgreich!');
+                        }
+                    } else {
+                        alert('Ungültiges Dateiformat.');
+                    }
+                } catch (err) {
+                    alert('Fehler beim Lesen der Datei.');
+                    console.error(err);
+                }
+            };
+            reader.readAsText(file);
+            importFile.value = '';
+        });
+    }
 });
