@@ -407,6 +407,12 @@ document.addEventListener('DOMContentLoaded', () => {
         sel.value = state.activeTankId;
     }
 
+    function countStock(tank) {
+        return tank.entries
+            .filter(e => e.type === 'stock')
+            .reduce((sum, e) => sum + (e.count || 0), 0);
+    }
+
     function renderTankList() {
         const list = $('tankList');
         list.innerHTML = '';
@@ -420,7 +426,9 @@ document.addEventListener('DOMContentLoaded', () => {
             strong.textContent = t.name;
             const meta = document.createElement('span');
             meta.className = 'tank-meta';
-            meta.textContent = `${profileLabel(t.profile)} · ${t.entries.length} Einträge`;
+            const fishCount = countStock(t);
+            const fishInfo = fishCount > 0 ? ` · 🐟 ${fishCount} Fisch${fishCount !== 1 ? 'e' : ''}` : '';
+            meta.textContent = `${profileLabel(t.profile)} · ${t.entries.length} Einträge${fishInfo}`;
             info.appendChild(strong);
             info.appendChild(meta);
 
