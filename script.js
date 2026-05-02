@@ -167,7 +167,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+            if (e.name === 'QuotaExceededError') {
+                toast('Speicher voll! Bitte Daten exportieren und alte Einträge löschen.', 'error', 8000);
+            }
+        }
     }
 
     function makeTank(id, name, profile, entries = []) {
@@ -186,11 +192,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function activeTank() {
-        let t = state.tanks.find(t => t.id === state.activeTankId);
-        if (!t) {
-            t = state.tanks[0];
-            state.activeTankId = t.id;
+        if (!state.tanks || !state.tanks.length) {
+            const id = 'tank-' + Date.now();
+            const tank = makeTank(id, 'Mein Aquarium', 'freshwater');
+            state.tanks = [tank];
+            state.activeTankId = id;
+            return tank;
         }
+        let t = state.tanks.find(t => t.id === state.activeTankId) || state.tanks[0];
+        state.activeTankId = t.id;
         return t;
     }
 
@@ -213,6 +223,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // Tabs
         qsa('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+        qs('.tab-nav').addEventListener('keydown', e => {
+            const tabs = qsa('.tab-btn');
+            const idx = tabs.findIndex(t => t === document.activeElement);
+            if (idx === -1) return;
+            if (e.key === 'ArrowRight') { e.preventDefault(); tabs[(idx + 1) % tabs.length].focus(); }
+            if (e.key === 'ArrowLeft')  { e.preventDefault(); tabs[(idx - 1 + tabs.length) % tabs.length].focus(); }
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tabs[idx].click(); }
         });
 
         // FAB
@@ -408,9 +426,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const actions = document.createElement('div');
             actions.className = 'tank-row-actions';
             actions.innerHTML = `
-                <button data-action="profile" data-id="${t.id}" title="Profil ändern">🎯</button>
-                <button data-action="rename"  data-id="${t.id}" title="Umbenennen">✏️</button>
-                <button data-action="remove"  data-id="${t.id}" title="Becken löschen">🗑️</button>
+                <button data-action="profile" data-id="${t.id}" title="Profil ändern" aria-label="${escapeAttr(t.name)} – Profil ändern">🎯</button>
+                <button data-action="rename"  data-id="${t.id}" title="Umbenennen"    aria-label="${escapeAttr(t.name)} – Umbenennen">✏️</button>
+                <button data-action="remove"  data-id="${t.id}" title="Becken löschen" aria-label="${escapeAttr(t.name)} – Becken löschen">🗑️</button>
             `;
 
             row.appendChild(info);
@@ -444,7 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
         openModal({
             title: 'Becken umbenennen',
             body: 'Wie soll das Becken heißen?',
-            customHTML: `<input type="text" id="renameInput" value="${escapeAttr(tank.name)}" maxlength="50" style="width:100%;">`,
+            customHTML: `<label for="renameInput" style="display:block;margin-bottom:0.3rem;font-size:0.85rem;">Neuer Name</label><input type="text" id="renameInput" value="${escapeAttr(tank.name)}" maxlength="50" style="width:100%;">`,
             confirmText: 'Speichern',
             onConfirm: () => {
                 const v = $('renameInput').value.trim();
@@ -559,21 +577,24 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let idealUpdateTimer = null;
     function updateIdealValue(key, bound, raw) {
         const v = parseFloat(raw);
         if (isNaN(v)) return;
         const tank = activeTank();
         if (tank.profile !== 'custom') {
-            // Auf Custom umschalten und aktuelles Profil als Ausgangspunkt klonen
             tank.ideal = deepClone(PROFILES[tank.profile].ranges);
             tank.profile = 'custom';
         }
         tank.ideal[key][bound] = v;
         saveState();
-        renderTankList();
-        renderDashboard();
-        renderAssessment();
-        renderChart();
+        clearTimeout(idealUpdateTimer);
+        idealUpdateTimer = setTimeout(() => {
+            renderTankList();
+            renderDashboard();
+            renderAssessment();
+            renderChart();
+        }, 300);
         toast('Idealwert aktualisiert ✓', 'success', 1200);
     }
 
@@ -780,7 +801,9 @@ document.addEventListener('DOMContentLoaded', () => {
             title: 'Wasserwechsel eintragen',
             body: 'Wie viel Prozent Wasser wurden gewechselt?',
             customHTML: `
+                <label for="wcPercentInput" style="display:block;margin-bottom:0.3rem;font-size:0.85rem;">Prozent gewechselt</label>
                 <input type="number" id="wcPercentInput" value="30" min="1" max="100" step="1" style="width:100%;margin-bottom:0.6rem;">
+                <label for="wcDateInput" style="display:block;margin-bottom:0.3rem;font-size:0.85rem;">Datum</label>
                 <input type="date" id="wcDateInput" value="${todayISO()}" style="width:100%;">
             `,
             confirmText: 'Eintragen',
@@ -999,14 +1022,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function showFieldError(key, msg) {
         const el = $(key);
         const err = qs(`[data-error-for="${key}"]`);
-        if (el) el.classList.add('invalid');
+        if (el) { el.classList.add('invalid'); el.setAttribute('aria-invalid', 'true'); }
         if (err) { err.textContent = msg; err.classList.add('show'); }
     }
 
     function clearFieldError(key) {
         const el = $(key);
         const err = qs(`[data-error-for="${key}"]`);
-        if (el) el.classList.remove('invalid');
+        if (el) { el.classList.remove('invalid'); el.removeAttribute('aria-invalid'); }
         if (err) { err.textContent = ''; err.classList.remove('show'); }
     }
 
@@ -1356,7 +1379,10 @@ document.addEventListener('DOMContentLoaded', () => {
     //  MODAL
     // =====================
     let modalConfirmHandler = null;
+    let modalTriggerEl = null;
+
     function openModal({ title, body = '', customHTML = '', confirmText = 'OK', cancelText = 'Abbrechen', confirmClass = 'btn-primary', onConfirm = null }) {
+        modalTriggerEl = document.activeElement;
         $('modalTitle').textContent = title;
         $('modalBody').textContent = body;
         $('modalBody').style.display = body ? '' : 'none';
@@ -1382,6 +1408,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             const inp = $('modalCustom').querySelector('input, select, textarea');
             if (inp) inp.focus();
+            else cBtn.focus();
         }, 50);
     }
 
@@ -1389,7 +1416,19 @@ document.addEventListener('DOMContentLoaded', () => {
         $('modal').hidden = true;
         $('modalCustom').innerHTML = '';
         modalConfirmHandler = null;
+        if (modalTriggerEl) { modalTriggerEl.focus(); modalTriggerEl = null; }
     }
+
+    $('modal').addEventListener('keydown', e => {
+        if (e.key !== 'Tab' || $('modal').hidden) return;
+        const focusable = Array.from($('modal').querySelectorAll(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
+        ));
+        if (!focusable.length) return;
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
 
     // =====================
     //  TOAST

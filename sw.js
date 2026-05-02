@@ -1,9 +1,12 @@
-const CACHE_NAME = 'aqualog-v2';
+const CACHE_NAME = 'aqualog-v3';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './script.js',
+  './chart.min.js',
+  './fonts/inter-latin.woff2',
+  './fonts/inter-latin-ext.woff2',
   './impressum.html',
   './datenschutz.html',
   './manifest.json'
