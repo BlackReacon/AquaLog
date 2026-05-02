@@ -330,7 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // =====================
     //  TABS
     // =====================
-    function switchTab(name) {
+    function switchTab(name, opts = {}) {
         qsa('.tab-btn').forEach(b => {
             const active = b.dataset.tab === name;
             b.classList.toggle('active', active);
@@ -339,14 +339,16 @@ document.addEventListener('DOMContentLoaded', () => {
         qsa('.tab-panel').forEach(p => {
             p.classList.toggle('active', p.id === 'tab-' + name);
         });
-        // FAB nur auf Übersicht/Verlauf zeigen
-        const showFab = name === 'overview' || name === 'history';
+        // FAB nur auf Übersicht/Verlauf zeigen, im Tutorial verstecken
+        const showFab = (name === 'overview' || name === 'history') && !tutorialActive;
         $('fab').classList.toggle('hidden', !showFab);
 
         // Beim Wechsel zu History → Chart neu zeichnen (Canvas-Sizing)
         if (name === 'history') setTimeout(renderChart, 50);
 
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (!opts.noScroll) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
     }
 
     // =====================
@@ -1475,6 +1477,19 @@ document.addEventListener('DOMContentLoaded', () => {
             tab: null
         },
         {
+            icon: '🧭',
+            title: 'Die 4 Tabs',
+            text: 'AquaLog ist in vier Bereiche aufgeteilt, die du oben über die Tab-Leiste erreichst. Jeder Tab hat eine klare Aufgabe – so findest du immer schnell, was du brauchst.',
+            tips: [
+                { icon: '📊', text: 'Übersicht: Aktuelle Werte, Bewertung, Wasserwechsel-Status' },
+                { icon: '📝', text: 'Eintrag: Neue Messung erfassen oder bestehende bearbeiten' },
+                { icon: '📈', text: 'Verlauf: Graphen über die Zeit + komplettes Protokoll' },
+                { icon: '⚙️', text: 'Einstellungen: Becken, Idealwerte, Datenexport' }
+            ],
+            target: '.tab-nav',
+            tab: 'overview'
+        },
+        {
             icon: '📊',
             title: 'Tab 1: Übersicht',
             text: 'Die Übersicht ist deine Startseite. Hier siehst du auf einen Blick den aktuellen Zustand deines Beckens – ohne scrollen, ohne suchen.',
@@ -1618,14 +1633,78 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let tutorialStep = 0;
     let tutorialActive = false;
+    let tutorialResizeHandler = null;
+    let tutorialScrollHandler = null;
+    let tutorialResizeObserver = null;
+    let tutorialCurrentTarget = null;
+    let tutorialSavedEntries = null; // saved snapshot of entries before demo injection
+
+    const DEMO_IDS = ['__demo_measurement_1__', '__demo_measurement_2__', '__demo_wc__'];
+
+    function injectDemoData() {
+        const tank = activeTank();
+        tutorialSavedEntries = deepClone(tank.entries);
+
+        const today = todayISO();
+        const yesterday = new Date(Date.now() - 3 * 86400000).toISOString().split('T')[0];
+        const lastWeek  = new Date(Date.now() - 8 * 86400000).toISOString().split('T')[0];
+
+        tank.entries = [
+            {
+                id: '__demo_measurement_1__', type: 'measurement',
+                date: today,
+                temp: 25.5, ph: 7.2, kh: 6, gh: 10,
+                no2: 0.05, no3: 15, nh4: 0.02, co2: 22,
+                notes: 'Beispiel-Messung (Tutorial)',
+                timestamp: Date.now()
+            },
+            {
+                id: '__demo_measurement_2__', type: 'measurement',
+                date: lastWeek,
+                temp: 26.1, ph: 7.0, kh: 5, gh: 9,
+                no2: 0.08, no3: 20, nh4: 0.03, co2: 20,
+                notes: '',
+                timestamp: Date.now() - 8 * 86400000
+            },
+            {
+                id: '__demo_wc__', type: 'wc',
+                date: yesterday,
+                wcPercent: 30, notes: '',
+                timestamp: Date.now() - 3 * 86400000
+            }
+        ];
+        saveState();
+        refreshAll();
+    }
+
+    function removeDemoData() {
+        const tank = activeTank();
+        if (tutorialSavedEntries !== null) {
+            tank.entries = tutorialSavedEntries;
+            tutorialSavedEntries = null;
+            saveState();
+            refreshAll();
+        }
+    }
 
     function startTutorial(step = 0) {
         tutorialStep = step;
         tutorialActive = true;
+        document.body.classList.add('tutorial-active');
         $('tutorial').hidden = false;
         $('tutorial').removeAttribute('aria-hidden');
+        $('fab').classList.add('hidden');
+
+        injectDemoData();
+
         renderTutorialStep();
         bindTutorialEvents();
+
+        // Reposition on viewport changes
+        tutorialResizeHandler = () => repositionCurrent();
+        tutorialScrollHandler = () => repositionCurrent();
+        window.addEventListener('resize', tutorialResizeHandler);
+        window.addEventListener('scroll', tutorialScrollHandler, { passive: true });
     }
 
     function bindTutorialEvents() {
@@ -1648,17 +1727,53 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function stopTutorial() {
         tutorialActive = false;
+        document.body.classList.remove('tutorial-active');
         $('tutorial').hidden = true;
         $('tutorial').setAttribute('aria-hidden', 'true');
         clearSpotlight();
+        if (tutorialResizeHandler) window.removeEventListener('resize', tutorialResizeHandler);
+        if (tutorialScrollHandler) window.removeEventListener('scroll', tutorialScrollHandler);
+        if (tutorialResizeObserver) { tutorialResizeObserver.disconnect(); tutorialResizeObserver = null; }
+        tutorialResizeHandler = null;
+        tutorialScrollHandler = null;
+        tutorialCurrentTarget = null;
+
+        // Restore original entries (removes demo data)
+        removeDemoData();
+
+        // Switch back to overview so user sees the welcome screen (if no real entries)
+        switchTab('overview');
+
+        // Re-show FAB if applicable
+        const activeTab = qs('.tab-btn.active')?.dataset.tab;
+        if (activeTab === 'overview' || activeTab === 'history') {
+            $('fab').classList.remove('hidden');
+        }
+    }
+
+    function repositionCurrent() {
+        if (!tutorialActive) return;
+        const step = TUTORIAL_STEPS[tutorialStep];
+        const effectiveTarget = step.target
+            ? (resolveTarget(step.target) ? step.target : resolveTarget('#onboarding') ? '#onboarding' : null)
+            : null;
+        if (effectiveTarget) {
+            updateSpotlightRect(effectiveTarget);
+            positionCard(effectiveTarget);
+        } else {
+            clearSpotlight();
+            positionCard(null);
+        }
     }
 
     function renderTutorialStep() {
         const step = TUTORIAL_STEPS[tutorialStep];
         const total = TUTORIAL_STEPS.length;
 
-        // Switch tab if needed
-        if (step.tab) switchTab(step.tab);
+        // Switch tab if needed (without auto-scroll)
+        const currentTab = qs('.tab-btn.active')?.dataset.tab;
+        const tabChanged = step.tab && currentTab !== step.tab;
+        if (step.tab) switchTab(step.tab, { noScroll: true });
 
         // Counter label
         const counterEl = $('tutorialCard').querySelector('.tutorial-counter');
@@ -1704,32 +1819,84 @@ document.addEventListener('DOMContentLoaded', () => {
         $('tutorialBack').style.display = tutorialStep === 0 ? 'none' : '';
         $('tutorialNext').textContent = tutorialStep === total - 1 ? '✓ Los geht\'s!' : 'Weiter →';
 
-        // Spotlight + card position (slight delay for tab switch + scroll)
-        const delay = step.tab ? 140 : 10;
-        if (step.target) {
-            setTimeout(() => positionSpotlight(step.target), delay);
+        // Disconnect previous resize observer
+        if (tutorialResizeObserver) { tutorialResizeObserver.disconnect(); tutorialResizeObserver = null; }
+        tutorialCurrentTarget = step.target ? qs(step.target) : null;
+
+        // Resolve target – fall back to onboarding card if primary target is hidden
+        const effectiveTarget = step.target
+            ? (resolveTarget(step.target) ? step.target : resolveTarget('#onboarding') ? '#onboarding' : null)
+            : null;
+
+        tutorialCurrentTarget = effectiveTarget ? qs(effectiveTarget) : null;
+
+        if (effectiveTarget) {
+            const target = qs(effectiveTarget);
+            scrollTargetIntoView(target);
+            const delay = tabChanged ? 420 : 80;
+            setTimeout(() => {
+                updateSpotlightRect(effectiveTarget);
+                positionCard(effectiveTarget);
+            }, delay);
+            if ('ResizeObserver' in window) {
+                tutorialResizeObserver = new ResizeObserver(() => repositionCurrent());
+                tutorialResizeObserver.observe(target);
+            }
         } else {
             clearSpotlight();
+            const delay = tabChanged ? 320 : 10;
+            setTimeout(() => positionCard(null), delay);
         }
-        setTimeout(() => positionCard(step.target), delay + 30);
     }
 
-    function positionSpotlight(selector) {
+    function isElementVisible(el) {
+        if (!el) return false;
+        if (el.hidden) return false;
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 || rect.height > 0;
+    }
+
+    function resolveTarget(selector) {
+        if (!selector) return null;
+        const el = qs(selector);
+        return isElementVisible(el) ? el : null;
+    }
+
+    function scrollTargetIntoView(target) {
+        if (!isElementVisible(target)) return;
+        const rect = target.getBoundingClientRect();
+        const vh = window.innerHeight;
+        // Sticky offset: header (~73px) + tab nav (~58px)
+        const stickyTop = 140;
+        const desiredTop = stickyTop + 24;
+        const desiredCenter = vh / 2;
+        const targetCenter = (rect.top + rect.bottom) / 2;
+
+        let scrollDelta = 0;
+        if (rect.height + stickyTop + 24 < vh - 100) {
+            scrollDelta = targetCenter - Math.max(desiredCenter, stickyTop + rect.height / 2 + 24);
+        } else {
+            scrollDelta = rect.top - desiredTop;
+        }
+        if (Math.abs(scrollDelta) > 4) {
+            window.scrollBy({ top: scrollDelta, behavior: 'auto' });
+        }
+    }
+
+    function updateSpotlightRect(selector) {
         const target = qs(selector);
         const spotlight = $('tutorialSpotlight');
         if (!target) { clearSpotlight(); return; }
-
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-        setTimeout(() => {
-            const rect = target.getBoundingClientRect();
-            const pad = 8;
-            spotlight.classList.remove('no-spotlight');
-            spotlight.style.top    = (rect.top - pad) + 'px';
-            spotlight.style.left   = (rect.left - pad) + 'px';
-            spotlight.style.width  = (rect.width + pad * 2) + 'px';
-            spotlight.style.height = (rect.height + pad * 2) + 'px';
-        }, 80);
+        const rect = target.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) { clearSpotlight(); return; }
+        const pad = 8;
+        spotlight.classList.remove('no-spotlight');
+        spotlight.style.top    = (rect.top - pad) + 'px';
+        spotlight.style.left   = (rect.left - pad) + 'px';
+        spotlight.style.width  = (rect.width + pad * 2) + 'px';
+        spotlight.style.height = (rect.height + pad * 2) + 'px';
     }
 
     function clearSpotlight() {

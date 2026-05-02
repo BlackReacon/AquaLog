@@ -1651,6 +1651,12 @@ body.light-mode .modal-backdrop {
     pointer-events: none;
 }
 
+/* Sticky elements should not appear above the tutorial overlay */
+body.tutorial-active header,
+body.tutorial-active .tab-nav {
+    z-index: 1 !important;
+}
+
 .tutorial[hidden] {
     display: none;
 }
