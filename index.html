@@ -47,11 +47,11 @@
     }
     </script>
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="src/style.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐠</text></svg>">
 
     <!-- Chart.js (lokal, kein CDN) -->
-    <script src="./chart.min.js" defer></script>
+    <script src="./assets/chart.min.js" defer></script>
 </head>
 <body>
     <a href="#main-content" class="skip-link">Zum Hauptinhalt springen</a>
@@ -164,6 +164,7 @@
                     <div id="wcProgress" class="wc-progress"></div>
                 </div>
                 <button id="logWaterChangeBtn" class="btn-secondary">💧 Wasserwechsel eintragen</button>
+                <button id="logStockBtn" class="btn-secondary" style="margin-left:0.5rem;">🐟 Besatz eintragen</button>
             </section>
 
             <!-- Quick Stats -->
@@ -443,14 +444,14 @@
     <footer>
         <div class="container">
             <nav class="legal-links">
-                <a href="impressum.html">Impressum</a>
-                <a href="datenschutz.html">Datenschutz</a>
+                <a href="pages/impressum.html">Impressum</a>
+                <a href="pages/datenschutz.html">Datenschutz</a>
             </nav>
             <p class="copyright">&copy; 2026 AquaLog</p>
             <p class="privacy-note">Alle Daten werden lokal im Browser gespeichert.</p>
         </div>
     </footer>
 
-    <script src="script.js"></script>
+    <script src="src/script.js"></script>
 </body>
 </html>

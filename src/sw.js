@@ -1,15 +1,15 @@
-const CACHE_NAME = 'aqualog-v3';
+const CACHE_NAME = 'aqualog-v4';
 const ASSETS = [
-  './',
-  './index.html',
-  './style.css',
-  './script.js',
-  './chart.min.js',
-  './fonts/inter-latin.woff2',
-  './fonts/inter-latin-ext.woff2',
-  './impressum.html',
-  './datenschutz.html',
-  './manifest.json'
+  '/',
+  '/index.html',
+  '/src/style.css',
+  '/src/script.js',
+  '/assets/chart.min.js',
+  '/fonts/inter-latin.woff2',
+  '/fonts/inter-latin-ext.woff2',
+  '/pages/impressum.html',
+  '/pages/datenschutz.html',
+  '/manifest.json'
 ];
 
 self.addEventListener('install', event => {

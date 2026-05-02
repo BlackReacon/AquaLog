@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!('serviceWorker' in navigator)) return;
         if (location.protocol === 'file:') return;
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('sw.js').catch(() => { /* no-op */ });
+            navigator.serviceWorker.register('src/sw.js', { scope: '/' }).catch(() => { /* no-op */ });
         });
     }
 
@@ -281,6 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Water change tracking
         $('logWaterChangeBtn').addEventListener('click', logWaterChange);
+        $('logStockBtn').addEventListener('click', logStock);
 
         // Tank management
         $('addTankBtn').addEventListener('click', addTank);
@@ -833,6 +834,52 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function logStock() {
+        openModal({
+            title: 'Besatz eintragen',
+            body: 'Welche Fische wurden hinzugefügt oder entfernt?',
+            customHTML: `
+                <label for="stockSpeciesInput" style="display:block;margin-bottom:0.3rem;font-size:0.85rem;">Fischart (z.B. Neon Tetra, Guppy)</label>
+                <input type="text" id="stockSpeciesInput" placeholder="Fischname oder Art" maxlength="50" style="width:100%;margin-bottom:0.6rem;">
+                <label for="stockCountInput" style="display:block;margin-bottom:0.3rem;font-size:0.85rem;">Anzahl (negativ für Entfernung)</label>
+                <input type="number" id="stockCountInput" value="1" style="width:100%;margin-bottom:0.6rem;">
+                <label for="stockDateInput" style="display:block;margin-bottom:0.3rem;font-size:0.85rem;">Datum</label>
+                <input type="date" id="stockDateInput" value="${todayISO()}" style="width:100%;">
+            `,
+            confirmText: 'Eintragen',
+            onConfirm: () => {
+                const species = $('stockSpeciesInput').value.trim();
+                const count = parseInt($('stockCountInput').value, 10);
+                const date = $('stockDateInput').value || todayISO();
+                if (!species) {
+                    toast('Fischart angeben.', 'error');
+                    return false;
+                }
+                if (isNaN(count) || count === 0) {
+                    toast('Anzahl muss größer oder kleiner als 0 sein.', 'error');
+                    return false;
+                }
+                const tank = activeTank();
+                tank.entries.unshift({
+                    id: 'e-' + Date.now(),
+                    type: 'stock',
+                    date,
+                    species,
+                    count,
+                    notes: '',
+                    timestamp: Date.now()
+                });
+                sortEntries(tank);
+                saveState();
+                renderOnboarding();
+                renderLog();
+                const emoji = count > 0 ? '🐟' : '❌';
+                const action = count > 0 ? 'hinzugefügt' : 'entfernt';
+                toast(`${Math.abs(count)} ${species} ${action} ${emoji}`, 'success');
+            }
+        });
+    }
+
     // =====================
     //  MONTHLY STATS
     // =====================
@@ -1135,7 +1182,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const item = document.createElement('div');
         item.className = 'log-item';
         const isWc = entry.type === 'wc';
+        const isStock = entry.type === 'stock';
         if (isWc) item.classList.add('is-wc');
+        if (isStock) item.classList.add('is-stock');
 
         const dateStr = formatDate(entry.date);
 
@@ -1143,7 +1192,10 @@ document.addEventListener('DOMContentLoaded', () => {
         header.className = 'log-header';
         const date = document.createElement('span');
         date.className = 'log-date';
-        date.innerHTML = `📅 ${dateStr}` + (isWc ? ` <span class="log-wc-badge">💧 Wasserwechsel</span>` : '');
+        let badge = '';
+        if (isWc) badge = ` <span class="log-wc-badge">💧 Wasserwechsel</span>`;
+        if (isStock) badge = ` <span class="log-wc-badge">🐟 Besatz</span>`;
+        date.innerHTML = `📅 ${dateStr}` + badge;
         header.appendChild(date);
 
         const actions = document.createElement('div');
@@ -1169,6 +1221,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isWc) {
             const tag = document.createElement('span');
             tag.textContent = `💧 ${entry.wcPercent || '–'}% gewechselt`;
+            values.appendChild(tag);
+        } else if (isStock) {
+            const tag = document.createElement('span');
+            const emoji = entry.count > 0 ? '➕' : '➖';
+            tag.textContent = `${emoji} ${Math.abs(entry.count)}× ${entry.species}`;
             values.appendChild(tag);
         } else {
             PARAM_KEYS.forEach(key => {
