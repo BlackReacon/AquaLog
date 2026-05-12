@@ -1,0 +1,67 @@
+# Production-orientierter Basis-Stack: API + MariaDB.
+# Für lokale Entwicklung mit Adminer und exposed DB-Port:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  db:
+    image: mariadb:11
+    container_name: aqualog-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - aqualog-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: aqualog-api:dev
+    container_name: aqualog-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      LOG_LEVEL: ${LOG_LEVEL}
+      API_HOST: 0.0.0.0
+      API_PORT: ${API_PORT}
+      API_TRUST_PROXY: ${API_TRUST_PROXY}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_POOL_MAX: ${DB_POOL_MAX}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS}
+      COOKIE_SECRET: ${COOKIE_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE}
+      PHOTOS_DIR: /app/data/photos
+      PHOTOS_MAX_BYTES: 15728640
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:noreply@aqualog.local}
+      REMINDERS_CRON: ${REMINDERS_CRON:-*/5 * * * *}
+      REMINDERS_ENABLED: ${REMINDERS_ENABLED:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT}:${API_PORT}"
+    volumes:
+      # Foto-Storage: bind-mount auf Host für einfaches Backup via tar.
+      - ./data/photos:/app/data/photos
+
+volumes:
+  aqualog-db:
+    name: aqualog-db

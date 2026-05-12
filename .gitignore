@@ -5,3 +5,54 @@ Thumbs.db
 .idea/
 *.backup
 AquaLog_backup_*/
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+npm-debug.log*
+
+# Build outputs
+apps/web/dist/
+apps/api/dist/
+
+# Env / Secrets
+.env
+.env.local
+.env.*.local
+
+# Local agent / orchestration state
+.codex/
+.claude/
+.ruflo/
+.agents/
+.cursor/
+.swarm/
+ruvector.db
+.claude-flow/
+
+# Backend-Daten (Foto-Storage, DB-Volumes)
+data/
+
+# Vite cache
+.vite/
+apps/web/.vite/
+
+# Test / Coverage
+coverage/
+*.lcov
+.nyc_output/
+
+# TLS / Secrets
+*.pem
+*.key
+*.cert
+*.crt
+
+# Editor temp files
+*.swp
+*.swo
+*~
+
+# Vite / misc
+*.local

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Datenschutzerklärung – AquaLog</title>
+    <meta name="robots" content="noindex, follow">
+    <link rel="stylesheet" href="/src/style.css">
+    <link rel="icon" href="/assets/icon-192.png">
+</head>
+<body>
+    <div class="bg-blobs" aria-hidden="true">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <header>
+        <div class="container">
+            <a href="/" class="logo">
+                <span class="logo-text">AquaLog</span>
+            </a>
+            <div class="actions">
+                <a href="/" class="btn-action">← Zurück</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container" style="padding: 1.5rem 0 3rem;">
+        <section class="card">
+            <h1 class="section-title">Datenschutzerklärung</h1>
+            <div class="legal-content">
+
+                <div>
+                    <p><strong>1. Verantwortliche Stelle</strong></p>
+                    <p>
+                        Daria Schmidt<br>
+                        Am Lax 31<br>
+                        36251 Bad Hersfeld<br>
+                        E-Mail: kontakt@dariaschmidt.de
+                    </p>
+                    <p>Die verantwortliche Stelle entscheidet über Zwecke und Mittel der Verarbeitung personenbezogener Daten im Sinne der Datenschutz-Grundverordnung (DSGVO).</p>
+                </div>
+
+                <div>
+                    <p><strong>2. Welche Daten werden verarbeitet?</strong></p>
+                    <p>AquaLog ist eine Webanwendung mit Benutzerkonto und serverseitiger Datenhaltung. Im Einzelnen werden folgende Daten verarbeitet:</p>
+
+                    <p><em>2.1 Kontodaten</em></p>
+                    <ul style="margin: 0.4rem 0 0.8rem 1.5rem; line-height: 1.7;">
+                        <li><strong>E-Mail-Adresse</strong> und <strong>Anzeigename</strong> (bei Registrierung angegeben)</li>
+                        <li><strong>Passwort-Hash</strong> (Argon2id; das Klartextpasswort wird nie gespeichert)</li>
+                        <li><strong>Nutzungsmodus</strong> (Heimaquarium, Züchter oder Verein)</li>
+                    </ul>
+                    <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung).</p>
+
+                    <p><em>2.2 Sitzungsdaten</em></p>
+                    <ul style="margin: 0.4rem 0 0.8rem 1.5rem; line-height: 1.7;">
+                        <li><strong>Access-Token</strong> (JWT, 15 Minuten gültig) – im <code>sessionStorage</code> des Browsers</li>
+                        <li><strong>Refresh-Token</strong> – als HttpOnly-Cookie (<code>aqualog_rt</code>), signiert, Secure-Flag in Produktion, SameSite=Lax, 30 Tage Laufzeit, nur für <code>/api/auth</code> übertragen</li>
+                    </ul>
+                    <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
+
+                    <p><em>2.3 Aquariumdaten</em></p>
+                    <ul style="margin: 0.4rem 0 0.8rem 1.5rem; line-height: 1.7;">
+                        <li>Aquarien (Name, Volumen, Maße, Substrat, Setup-Datum, Notizen, Profiltyp)</li>
+                        <li>Messwerte (Temperatur, pH, KH, GH, NO₂, NO₃, NH₄, CO₂ mit Zeitstempel)</li>
+                        <li>Wasserwechsel-Protokoll (Datum, Menge, Notizen)</li>
+                        <li>Besatz-Ereignisse (Art, Anzahl, Datum)</li>
+                        <li>Idealwerte und Beckeinstellungen</li>
+                        <li>Erinnerungen und Alert-Regeln (Zeitplan, Schwellenwerte, Auslösezeiten)</li>
+                    </ul>
+                    <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
+
+                    <p><em>2.4 Fotos</em></p>
+                    <p>Hochgeladene Bilder werden serverseitig mit Sharp verarbeitet und in drei Varianten (Original, Display, Thumbnail) als WebP-Dateien auf dem Server gespeichert. EXIF-Metadaten werden beim Konvertieren entfernt. In der Datenbank werden Metadaten (Abmessungen, Dateigröße, Zeitstempel, Beschriftung, Tags) gespeichert; die Bilddateien selbst liegen im Dateisystem des Servers.</p>
+                    <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p>
+
+                    <p><em>2.5 Push-Benachrichtigungen</em></p>
+                    <p>Wenn Sie Push-Benachrichtigungen aktivieren, wird der Endpunkt Ihres Browsers sowie die zugehörigen kryptografischen Schlüssel (p256dh, auth) gespeichert. Diese Daten sind gerätespezifisch und dienen ausschließlich der Zustellung von Erinnerungen und Messwert-Benachrichtigungen. Die Freigabe erfolgt im Browser und kann jederzeit widerrufen werden.</p>
+                    <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. a DSGVO (Einwilligung).</p>
+
+                    <p><em>2.6 Server-Protokolldaten</em></p>
+                    <p>Bei jedem Zugriff auf die Anwendung erfasst der Server automatisch: IP-Adresse, Browsertyp/-version, Betriebssystem, Referrer-URL und Uhrzeit der Anfrage. Diese Daten werden in Logdateien gespeichert und dienen der Sicherstellung des technischen Betriebs sowie der Erkennung und Abwehr von Angriffen.</p>
+                    <p>Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse).</p>
+                </div>
+
+                <div>
+                    <p><strong>3. Hosting und Datenstandort</strong></p>
+                    <p>Alle Daten werden auf Servern in Deutschland verarbeitet und gespeichert. Es werden keine Drittanbieterdienste, externen CDNs oder Tracking-Dienste verwendet. Sämtliche Schriften, Skripte und Assets werden lokal mit der Anwendung ausgeliefert.</p>
+                </div>
+
+                <div>
+                    <p><strong>4. Speicherdauer</strong></p>
+                    <ul style="margin: 0.4rem 0 0.8rem 1.5rem; line-height: 1.7;">
+                        <li><strong>Kontodaten und Aquariumdaten:</strong> bis zur Löschung des Kontos</li>
+                        <li><strong>Refresh-Tokens:</strong> maximal 30 Tage oder bis zum Widerruf (Logout)</li>
+                        <li><strong>Push-Abonnements:</strong> bis zur aktiven Abmeldung oder bis der Browser-Endpunkt ungültig wird</li>
+                        <li><strong>Server-Protokolldateien:</strong> entsprechend der Konfiguration des Betreibers (typisch 7–30 Tage)</li>
+                        <li><strong>Backups:</strong> entsprechend der Backup-Retention-Konfiguration des Betreibers</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <p><strong>5. Ihre Rechte nach DSGVO</strong></p>
+                    <p>Sie haben das Recht auf:</p>
+                    <ul style="margin: 0.4rem 0 0.8rem 1.5rem; line-height: 1.7;">
+                        <li><strong>Auskunft</strong> (Art. 15): Welche Daten wir über Sie verarbeiten</li>
+                        <li><strong>Berichtigung</strong> (Art. 16): Korrektur unrichtiger Daten (in den App-Einstellungen möglich)</li>
+                        <li><strong>Löschung</strong> (Art. 17): Ihr Konto kann in den App-Einstellungen unwiderruflich gelöscht werden – dabei werden alle Aquariumdaten, Fotos (Dateien und Metadaten), Erinnerungen, Push-Abonnements und Sitzungstoken entfernt</li>
+                        <li><strong>Einschränkung der Verarbeitung</strong> (Art. 18): auf Anfrage per E-Mail</li>
+                        <li><strong>Datenübertragbarkeit</strong> (Art. 20): Alle Ihre Daten können jederzeit als maschinenlesbares JSON exportiert werden (App-Einstellungen → Daten exportieren)</li>
+                        <li><strong>Widerspruch</strong> (Art. 21): gegen Verarbeitungen auf Basis berechtigten Interesses</li>
+                        <li><strong>Widerruf der Einwilligung</strong>: Push-Benachrichtigungen können jederzeit im Browser oder in den App-Einstellungen deaktiviert werden</li>
+                    </ul>
+                    <p>Zur Ausübung Ihrer Rechte wenden Sie sich an: kontakt@dariaschmidt.de</p>
+                </div>
+
+                <div>
+                    <p><strong>6. Beschwerderecht</strong></p>
+                    <p>Sie haben das Recht, sich bei der zuständigen Datenschutz-Aufsichtsbehörde zu beschweren. In Hessen ist dies:</p>
+                    <p>
+                        Der Hessische Beauftragte für Datenschutz und Informationsfreiheit<br>
+                        Postfach 3163, 65021 Wiesbaden<br>
+                        E-Mail: poststelle@datenschutz.hessen.de
+                    </p>
+                </div>
+
+                <div>
+                    <p><strong>7. Hinweis zur Rechtssicherheit</strong></p>
+                    <p>Diese Datenschutzerklärung beschreibt den technischen Stand der Anwendung. Vor einem öffentlichen Betrieb sollte eine Prüfung durch einen auf Datenschutzrecht spezialisierten Anwalt oder eine Datenschutzberatung für Deutschland/DACH erfolgen.</p>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p class="copyright">&copy; 2026 AquaLog</p>
+        </div>
+    </footer>
+</body>
+</html>

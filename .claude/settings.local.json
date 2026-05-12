@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(node --check /Users/daria/Documents/999_Privat/AquaLog/script.js)"
-    ]
-  }
-}

@@ -1,0 +1,16 @@
+{
+  "name": "@aqualog/shared",
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./schemas/auth": "./src/schemas/auth.js",
+    "./schemas/tank": "./src/schemas/tank.js",
+    "./constants/profiles": "./src/constants/profiles.js"
+  },
+  "dependencies": {
+    "zod": "^3.23.8"
+  }
+}

@@ -1,21 +1,33 @@
 {
   "name": "aqualog",
-  "version": "1.0.0",
-  "description": "AquaLog ist ein minimalistisches, datenschutzfreundliches und leistungsstarkes Aquarium-Tagebuch. Verfolge deine Wasserwerte einfach in deinem Browser – ohne Registrierung, ohne Cloud, ohne Tracking.",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "version": "2.0.0-alpha.1",
+  "private": true,
+  "description": "AquaLog ist ein modernes Aquarium-Tagebuch — Multi-Tank, Wasserwerte, Foto-Tagebuch, Smart Reminders, Züchter-Modul. Süßwasser DACH + Vereine.",
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/BlackReacon/AquaLog.git"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "homepage": "https://github.com/BlackReacon/AquaLog#readme",
   "bugs": {
     "url": "https://github.com/BlackReacon/AquaLog/issues"
   },
-  "homepage": "https://github.com/BlackReacon/AquaLog#readme"
+  "scripts": {
+    "dev": "pnpm --filter @aqualog/web dev",
+    "build": "pnpm --filter @aqualog/web build",
+    "preview": "pnpm --filter @aqualog/web preview"
+  },
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  },
+  "packageManager": "pnpm@10.33.2",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "argon2",
+      "esbuild",
+      "sharp"
+    ]
+  }
 }
